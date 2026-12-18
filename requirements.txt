@@ -1,0 +1,11 @@
+pytest
+fastapi
+uvicorn
+httpx2
+jsonschema
+jax==0.12.1
+optax==0.2.9
+gymnasium
+pettingzoo
+websockets
+google-auth[requests]

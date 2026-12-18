@@ -1,0 +1,17 @@
+{
+  "width": 20,
+  "height": 32,
+  "river_width": 2,
+  "bridge_x": 4,
+  "heart_y": 3,
+  "spire_y": 7,
+  "troop_slots": 12,
+  "starting_energy": 6,
+  "max_energy": 10,
+  "energy_per_second": 0.35714285714285715,
+  "pursuit_range": 5,
+  "formation_spacing": 0.85,
+  "building_setback": 3,
+  "building_seconds": 30,
+  "spell_tower_percent": 30
+}
