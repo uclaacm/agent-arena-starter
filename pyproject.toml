@@ -1,0 +1,20 @@
+[project]
+name = "agent-arena-starter"
+version = "1.0.0"
+requires-python = ">=3.12,<3.13"
+dependencies = ["agent-arena==1.0.0", "torch==2.15.0"]
+
+[project.optional-dependencies]
+notebook = ["jupyterlab", "ipykernel"]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+agent-arena = { git = "https://github.com/uclaacm/agent-arena-starter.git", rev = "7949b25a5a8425bae11d4b141c8e08156cc9c357" }
+torch = [{ index = "pytorch-cpu", marker = "sys_platform != 'darwin'" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
