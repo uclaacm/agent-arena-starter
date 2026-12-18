@@ -1,0 +1,26 @@
+[project]
+name = "agent-arena"
+version = "1.0.0"
+requires-python = ">=3.12"
+dependencies = ["jax==0.12.1", "numpy", "optax==0.2.9", "gymnasium", "pettingzoo", "torch==2.15.0"]
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["arena", "training", "engine", "orchestrator", "examples", "reference", "config"]
+
+[tool.setuptools.package-data]
+engine = ["*.json"]
+examples = ["*.npz", "*.json", "trained/*.json", "grid/*.npz", "grid/*.json", "grid/*/*.json", "python/*/agent.py"]
+reference = ["*.npz", "*.json", "*/*.json"]
+config = ["match.toml"]
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu", marker = "sys_platform != 'darwin'" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true

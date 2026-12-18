@@ -1,0 +1,153 @@
+{
+  "format": "aaa-grid-v2",
+  "rules": "246ccd865f3ed7f1f415563af54338e279bce73e3f880adec7565e96aefcd955",
+  "seed": 8200,
+  "pairs": 2,
+  "seats": [
+    0,
+    1
+  ],
+  "opponents": [
+    "bridge",
+    "random"
+  ],
+  "games": 32,
+  "total": {
+    "wins": 16,
+    "draws": 0,
+    "losses": 16,
+    "deployments": 1345,
+    "rejected": 0,
+    "prompts": 14050
+  },
+  "players": {
+    "clone": {
+      "total": {
+        "wins": 0,
+        "draws": 0,
+        "losses": 8,
+        "deployments": 45,
+        "rejected": 0,
+        "prompts": 2880
+      },
+      "opponents": {
+        "bridge": {
+          "wins": 0,
+          "draws": 0,
+          "losses": 4,
+          "deployments": 29,
+          "rejected": 0,
+          "prompts": 1440
+        },
+        "random": {
+          "wins": 0,
+          "draws": 0,
+          "losses": 4,
+          "deployments": 16,
+          "rejected": 0,
+          "prompts": 1440
+        }
+      }
+    },
+    "ppo": {
+      "total": {
+        "wins": 4,
+        "draws": 0,
+        "losses": 4,
+        "deployments": 533,
+        "rejected": 0,
+        "prompts": 4242
+      },
+      "opponents": {
+        "bridge": {
+          "wins": 3,
+          "draws": 0,
+          "losses": 1,
+          "deployments": 287,
+          "rejected": 0,
+          "prompts": 2237
+        },
+        "random": {
+          "wins": 1,
+          "draws": 0,
+          "losses": 3,
+          "deployments": 246,
+          "rejected": 0,
+          "prompts": 2005
+        }
+      }
+    },
+    "student": {
+      "total": {
+        "wins": 8,
+        "draws": 0,
+        "losses": 0,
+        "deployments": 263,
+        "rejected": 0,
+        "prompts": 2902
+      },
+      "opponents": {
+        "bridge": {
+          "wins": 4,
+          "draws": 0,
+          "losses": 0,
+          "deployments": 130,
+          "rejected": 0,
+          "prompts": 1440
+        },
+        "random": {
+          "wins": 4,
+          "draws": 0,
+          "losses": 0,
+          "deployments": 133,
+          "rejected": 0,
+          "prompts": 1462
+        }
+      },
+      "adaptive_holdout": {
+        "wins": 3,
+        "draws": 0,
+        "losses": 1,
+        "deployments": 271,
+        "rejected": 0,
+        "prompts": 2356
+      }
+    },
+    "selfplay": {
+      "total": {
+        "wins": 4,
+        "draws": 0,
+        "losses": 4,
+        "deployments": 504,
+        "rejected": 0,
+        "prompts": 4026
+      },
+      "opponents": {
+        "bridge": {
+          "wins": 2,
+          "draws": 0,
+          "losses": 2,
+          "deployments": 257,
+          "rejected": 0,
+          "prompts": 2046
+        },
+        "random": {
+          "wins": 2,
+          "draws": 0,
+          "losses": 2,
+          "deployments": 247,
+          "rejected": 0,
+          "prompts": 1980
+        }
+      },
+      "adaptive_holdout": {
+        "wins": 0,
+        "draws": 0,
+        "losses": 4,
+        "deployments": 327,
+        "rejected": 0,
+        "prompts": 2400
+      }
+    }
+  }
+}

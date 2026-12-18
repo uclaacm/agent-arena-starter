@@ -1,0 +1,112 @@
+{
+  "rules": "246ccd865f3ed7f1f415563af54338e279bce73e3f880adec7565e96aefcd955",
+  "format": "aaa-grid-v2",
+  "games": [
+    {
+      "name": "adaptive-33-seat0.npz",
+      "prompts": 441,
+      "placements": 40,
+      "sha256": "b667393c08cd107644f8bf17498191a6e5de82c95a04768e535d4562eec5c51b"
+    },
+    {
+      "name": "adaptive-33-seat1.npz",
+      "prompts": 360,
+      "placements": 30,
+      "sha256": "bb9f293974aced2be80b8ad9ff6e37f877081ad8bebca288272a9e60835fb313"
+    }
+  ],
+  "training": {
+    "clone_epochs": 50,
+    "diffusion_epochs": 20,
+    "steps": 4,
+    "seed": 33,
+    "refine": {
+      "games": 2,
+      "seed": 41,
+      "opponent": "bridge"
+    },
+    "ppo": {
+      "games": 2,
+      "seed": 73,
+      "against": "self"
+    },
+    "evolution": {
+      "generations": 2,
+      "population": 4,
+      "seed": 73,
+      "against": "bridge"
+    }
+  },
+  "held_out": {
+    "seed": 5000,
+    "opponent": "adaptive",
+    "seats": [
+      0,
+      1
+    ]
+  },
+  "clone": {
+    "wins": 0,
+    "draws": 0,
+    "losses": 2,
+    "deployments": 26,
+    "rejected": 0,
+    "prompts": 706
+  },
+  "diffusion": {
+    "wins": 1,
+    "draws": 0,
+    "losses": 1,
+    "deployments": 156,
+    "rejected": 0,
+    "prompts": 1200
+  },
+  "refined": {
+    "wins": 2,
+    "draws": 0,
+    "losses": 0,
+    "deployments": 157,
+    "rejected": 0,
+    "prompts": 1200
+  },
+  "ppo": {
+    "wins": 2,
+    "draws": 0,
+    "losses": 0,
+    "deployments": 161,
+    "rejected": 0,
+    "prompts": 1200
+  },
+  "evolution": {
+    "wins": 1,
+    "draws": 0,
+    "losses": 1,
+    "deployments": 146,
+    "rejected": 0,
+    "prompts": 1200
+  },
+  "adaptive": {
+    "wins": 1,
+    "draws": 0,
+    "losses": 1,
+    "deployments": 131,
+    "rejected": 0,
+    "prompts": 1200
+  },
+  "bridge": {
+    "wins": 0,
+    "draws": 0,
+    "losses": 2,
+    "deployments": 65,
+    "rejected": 0,
+    "prompts": 812
+  },
+  "random": {
+    "wins": 1,
+    "draws": 0,
+    "losses": 1,
+    "deployments": 164,
+    "rejected": 0,
+    "prompts": 1200
+  }
+}

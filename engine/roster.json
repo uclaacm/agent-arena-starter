@@ -1,0 +1,20 @@
+[
+  {"name": "Mossback", "cost": 5, "hp": 810, "speed": 1.55, "reach": 1.35, "damage": 86, "radius": 0, "period": 13, "count": 1, "siege": true, "flying": false, "anti_air": false},
+  {"name": "Pebbles", "cost": 2, "hp": 96, "speed": 2.85, "reach": 1, "damage": 28, "radius": 0, "period": 8, "count": 3, "siege": false, "flying": false, "anti_air": false},
+  {"name": "Pollen", "cost": 3, "hp": 205, "speed": 2.15, "reach": 4.5, "damage": 51, "radius": 0, "period": 8, "count": 1, "siege": false, "flying": true, "anti_air": true},
+  {"name": "Kiln", "cost": 4, "hp": 335, "speed": 1.85, "reach": 3.9, "damage": 78, "radius": 2.25, "period": 14, "count": 1, "siege": false, "flying": false, "anti_air": true},
+  {"name": "Thorn", "cost": 3, "hp": 390, "speed": 2.45, "reach": 1.2, "damage": 72, "radius": 0, "period": 8, "count": 1, "siege": false, "flying": false, "anti_air": false},
+  {"name": "Lumen", "cost": 4, "hp": 355, "speed": 2.95, "reach": 1.5, "damage": 124, "radius": 0, "period": 10, "count": 1, "siege": true, "flying": true, "anti_air": false},
+  {"name": "Puffcaps", "cost": 3, "hp": 145, "speed": 2.05, "reach": 1.5, "damage": 34, "radius": 1.65, "period": 11, "count": 3, "siege": false, "flying": false, "anti_air": false},
+  {"name": "Marble", "cost": 2, "hp": 165, "speed": 2.4, "reach": 3.6, "damage": 35, "radius": 0, "period": 7, "count": 1, "siege": false, "flying": false, "anti_air": true},
+  {"name": "Bramble", "cost": 3, "hp": 405, "speed": 0, "reach": 4.7, "damage": 52, "radius": 0, "period": 7, "count": 1, "siege": false, "flying": false, "anti_air": true},
+  {"name": "Cairn", "cost": 4, "hp": 530, "speed": 0, "reach": 5.3, "damage": 72, "radius": 1.8, "period": 14, "count": 1, "siege": false, "flying": false, "anti_air": true},
+  {"name": "Roottusk", "cost": 5, "hp": 725, "speed": 1.65, "reach": 1.65, "damage": 96, "radius": 1.75, "period": 14, "count": 1, "siege": false, "flying": false, "anti_air": false},
+  {"name": "Hoppers", "cost": 3, "hp": 124, "speed": 3.25, "reach": 1.15, "damage": 49, "radius": 0, "period": 8, "count": 3, "siege": true, "flying": false, "anti_air": false},
+  {"name": "Wisp", "cost": 3, "hp": 105, "speed": 2.35, "reach": 3.6, "damage": 33, "radius": 0, "period": 8, "count": 2, "siege": false, "flying": true, "anti_air": true},
+  {"name": "Quill", "cost": 4, "hp": 195, "speed": 1.95, "reach": 5.8, "damage": 94, "radius": 0, "period": 12, "count": 1, "siege": false, "flying": false, "anti_air": true},
+  {"name": "Sunburst", "cost": 4, "hp": 0, "speed": 0, "reach": 0, "damage": 205, "radius": 2.75, "period": 0, "count": 0, "siege": false, "flying": false, "anti_air": true},
+  {"name": "Hailbloom", "cost": 2, "hp": 0, "speed": 0, "reach": 0, "damage": 85, "radius": 3.25, "period": 0, "count": 0, "siege": false, "flying": false, "anti_air": true},
+  {"name": "Heart", "cost": 0, "hp": 4920, "speed": 0, "reach": 5, "damage": 49, "radius": 0, "period": 9, "count": 1, "siege": false, "flying": false, "anti_air": true},
+  {"name": "Spire", "cost": 0, "hp": 3300, "speed": 0, "reach": 8.1, "damage": 40, "radius": 0, "period": 8, "count": 1, "siege": false, "flying": false, "anti_air": true}
+]
