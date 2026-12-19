@@ -6,12 +6,12 @@ Build a player, test it from both sides and play against it yourself. You can tr
 
 Open a lesson in Colab. Each starts from a fresh runtime.
 
-| Lesson | What you change | Take home |
-| --- | --- | --- |
-| [01 · My first agent](https://colab.research.google.com/github/uclaacm/agent-arena-starter/blob/main/notebooks/first-agent.ipynb) | Score legal moves and decide when to save energy | `first-agent.json` |
-| [02 · My first trained agent](https://colab.research.google.com/github/uclaacm/agent-arena-starter/blob/main/notebooks/introduction.ipynb) | Fit a student to synthetic demonstrations and test on unseen games | `student.json` |
-| [03 · My first RL agent](https://colab.research.google.com/github/uclaacm/agent-arena-starter/blob/main/notebooks/reinforcement-learning.ipynb) | Run PPO from scratch and learn from tower damage and wins | `rl.json` |
-| [04 · My first diffusion agent](https://colab.research.google.com/github/uclaacm/agent-arena-starter/blob/main/notebooks/diffusion.ipynb) | Recover noisy actions and measure how extra sampling steps delay play | `diffusion.json` |
+| Lesson | What you change | Take home | ACM AI slides |
+| --- | --- | --- | --- |
+| [01 · My first agent](https://colab.research.google.com/github/uclaacm/agent-arena-starter/blob/main/notebooks/first-agent.ipynb) | Score legal moves and decide when to save energy | `first-agent.json` | [Features and weights · 12–17](https://github.com/uclaacm/ai-beginner-w22/blob/b074529fd1c1a4238636317b5d490f4a98aedb7a/Workshop%203%3A%20Linear%20Regression/Workshop%203%20Slides.pdf) |
+| [02 · My first trained agent](https://colab.research.google.com/github/uclaacm/agent-arena-starter/blob/main/notebooks/introduction.ipynb) | Fit a student to synthetic demonstrations and test on unseen games | `student.json` | [Softmax and cross-entropy · 19–29](https://github.com/uclaacm/ai-beginner-w22/blob/b074529fd1c1a4238636317b5d490f4a98aedb7a/Workshop%205%3A%20Multiclass%20Classification/Workshop%205%20Slides.pdf) |
+| [03 · My first RL agent](https://colab.research.google.com/github/uclaacm/agent-arena-starter/blob/main/notebooks/reinforcement-learning.ipynb) | Run PPO from scratch and learn from tower damage and wins | `rl.json` | [Policy gradients · 20–29](https://docs.google.com/presentation/d/1FBG_FrP3lp5GTpXvPBVNE_998WJ6lIGt17zEkF6idOM/preview) |
+| [04 · My first diffusion agent](https://colab.research.google.com/github/uclaacm/agent-arena-starter/blob/main/notebooks/diffusion.ipynb) | Recover noisy actions and measure how extra sampling steps delay play | `diffusion.json` | [Diffusion and denoising · 16–20](https://docs.google.com/presentation/d/1Gc1ZcdDwkU8-8JKfqpYFfBdCEdKl_Nq5XpZoQSdxTz0/preview) |
 
 Choose a CPU runtime and run the cells in order. Each lesson compares your agent with a baseline on the same openings. Download the JSON before disconnecting. In **Practice**, choose **Upload my own policy**. Then use **Submit → My agent** to enter the JSON ladder. After validation, the captain chooses which version plays ranked games.
 
