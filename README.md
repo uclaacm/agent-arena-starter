@@ -1,8 +1,23 @@
 # Agent Arena
 
-Train a bot, test it against a defender, then play against it yourself. Your first submission is one JSON file. You can train without signing in.
+Build a player, test it from both sides and play against it yourself. You can train without joining a team.
 
-## First match
+## Start in a notebook
+
+Open a lesson in Colab. Each starts from a fresh runtime.
+
+| Lesson | What you change | Take home |
+| --- | --- | --- |
+| [01 · My first agent](https://colab.research.google.com/github/uclaacm/agent-arena-starter/blob/main/notebooks/first-agent.ipynb) | Score legal moves and decide when to save energy | `first-agent.json` |
+| [02 · My first trained agent](https://colab.research.google.com/github/uclaacm/agent-arena-starter/blob/main/notebooks/introduction.ipynb) | Fit a student to synthetic demonstrations and test on unseen games | `student.json` |
+| [03 · My first RL agent](https://colab.research.google.com/github/uclaacm/agent-arena-starter/blob/main/notebooks/reinforcement-learning.ipynb) | Run PPO from scratch and learn from tower damage and wins | `rl.json` |
+| [04 · My first diffusion agent](https://colab.research.google.com/github/uclaacm/agent-arena-starter/blob/main/notebooks/diffusion.ipynb) | Recover noisy actions and measure how extra sampling steps delay play | `diffusion.json` |
+
+Choose a CPU runtime and run the cells in order. Each lesson compares your agent with a baseline on the same openings. Download the JSON before disconnecting. In **Practice**, choose **Upload my own policy**. Then use **Submit → My agent** to enter the JSON ladder. After validation, the captain chooses which version plays ranked games.
+
+[Advanced · Full-grid self-play](https://colab.research.google.com/github/uclaacm/agent-arena-starter/blob/main/notebooks/advanced.ipynb) uses PyTorch for imitation, diffusion, reward refinement and PPO. It produces a Python ZIP for local play or Python events. Keep personal recordings and credentials off shared runtimes.
+
+## Train locally with uv
 
 Clone this repository. The [SDK source](https://github.com/uclaacm/agent-arena-starter/tree/7949b25a5a8425bae11d4b141c8e08156cc9c357) is pinned to this release.
 
@@ -20,7 +35,7 @@ uv run evaluate.py --against adaptive
 
 This trains a student from synthetic demonstrations and plays Adaptive from both sides. Check wins, draws, losses and rejected actions. Two games verify the setup. Compare more seeds and opponents before drawing conclusions.
 
-**Play your bot.** On the event site, open **Custom game → Upload my own policy** and select `logs/student.json`. When ready, sign in, join or create a team and upload the same file under **Submit agent**. Keep a copy before retraining. Training a compact model again replaces the default output.
+**Play your bot.** On the event site, open **Practice → Upload my own policy** and select `logs/student.json`. When ready, sign in, join or create a team and upload the same file under **Submit agent**. Keep a copy before retraining. Training a compact model again replaces the default output.
 
 ## Write a bot by hand
 
@@ -46,16 +61,12 @@ uv run evaluate.py --player agent --against bridge --pairs 2
 
 Use `uv run train.py --method ppo --help` for method-specific options. Choose a fresh folder with `--out` for each grid run. Grid checkpoints and hand-written agents are for local practice and Python events. The JSON ladder accepts only compact policies. Local evaluation uses the simulator clock. A timed judge also measures how long your agent takes to reply.
 
-## Learn in a notebook
-
-[Introduction](notebooks/introduction.ipynb) teaches legal actions and imitation. [Advanced](notebooks/advanced.ipynb) compares full-grid imitation, diffusion, reward refinement and PPO self-play.
-
-[Introduction in Colab](https://colab.research.google.com/github/uclaacm/agent-arena-starter/blob/main/notebooks/introduction.ipynb) · [Advanced in Colab](https://colab.research.google.com/github/uclaacm/agent-arena-starter/blob/main/notebooks/advanced.ipynb)
+## Local JupyterLab
 
 On a laptop or cloud VM, start JupyterLab from the starter folder.
 
 ```sh
-uv run --extra notebook jupyter lab notebooks/introduction.ipynb
+uv run --extra notebook jupyter lab notebooks/first-agent.ipynb
 ```
 
 For a remote VM add `--no-browser --ip=127.0.0.1 --port=8888`, then forward that port from your laptop with `ssh -N -L 8888:127.0.0.1:8888 user@host`. Keep the Jupyter token private. Download trained models before disconnecting. Keep personal recordings and credentials off shared runtimes.
