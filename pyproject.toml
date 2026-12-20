@@ -13,6 +13,7 @@ packages = ["arena", "training", "engine", "orchestrator", "examples", "referenc
 
 [tool.setuptools.package-data]
 engine = ["*.json"]
+training = ["onnx.json"]
 examples = ["*.npz", "*.json", "trained/*.json", "grid/*.npz", "grid/*.json", "grid/*/*.json", "python/*/agent.py"]
 reference = ["*.npz", "*.json", "*/*.json"]
 config = ["match.toml"]

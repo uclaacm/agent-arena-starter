@@ -83,6 +83,9 @@ def train(*, games, seed, out, against="self", start=None):
     """Alternate seats against the previous actor, a named bot or a checkpoint."""
     if games < 1 or not 0 <= seed <= 2**32 - games:
         raise ValueError("Choose a positive game count and valid unsigned 32-bit seeds")
+    pool = against if isinstance(against, (list, tuple)) else (against,)
+    if not pool or (isinstance(against, (list, tuple)) and games % (2 * len(pool))):
+        raise ValueError("Choose a nonempty pool and --games equal to a multiple of twice its size")
     torch.set_num_threads(1)
     model = Model({**config(), "sample": True})
     if start is not None:
@@ -93,11 +96,12 @@ def train(*, games, seed, out, against="self", start=None):
 
     critic = torch.nn.Parameter(torch.zeros(6))
     optimizer = torch.optim.Adam([*model.parameters(), critic], lr=0.04)
-    rival = deepcopy(model).requires_grad_(False) if against == "self" else None
+    rival = deepcopy(model).requires_grad_(False) if "self" in pool else None
     for game in range(games):
         current, seat = seed + game, game % 2
         actor = _policy(model, research_seed(current, seat))
-        opponent = against if rival is None else _policy(rival, research_seed(current, 1 - seat))
+        source = pool[(game // 2) % len(pool)]
+        opponent = _policy(rival, research_seed(current, 1 - seat)) if source == "self" else source
         env = GridDuel(opponent, seat)
         obs, _ = env.reset(seed=current)
         history, actions, rewards = [], [], []

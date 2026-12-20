@@ -13,7 +13,7 @@ from engine.decks import DECKS, RANKED, lineup
 
 from .diffusion import imitate, refine
 from .learn import clone, ppo, schedule
-from .policy import FEATURES, export, pack, read_policy
+from .policy import FEATURES, export, pack, read_policy, save_policy
 from .rollout import batch, play_match
 
 
@@ -81,10 +81,10 @@ def main(argv=None):
         args.out.write_text("".join(json.dumps(frame) + "\n" for frame in frames))
         print("draw" if winner is None else f"winner {args.policies[winner]}")
     elif args.command == "clone":
-        args.out.write_text(json.dumps(export(clone(args.dataset, args.epochs), 0), indent=2) + "\n")
+        save_policy(args.out, export(clone(args.dataset, args.epochs), 0))
     elif args.command == "diffusion":
         policy = imitate(args.dataset, args.steps, args.updates, args.seed)
-        args.out.write_text(json.dumps(policy, indent=2) + "\n")
+        save_policy(args.out, policy)
     else:
         params = load_params(selection=selection, combat=args.combat)
         pool = np.stack([pack(read_policy(name)) for name in args.against])
@@ -92,12 +92,12 @@ def main(argv=None):
             policy = refine(
                 pack(read_policy(args.policy)), pool, params, args.seed, args.games, args.updates
             )
-            args.out.write_text(json.dumps(policy, indent=2) + "\n")
+            save_policy(args.out, policy)
         elif args.command == "ppo":
             weights = ppo(
                 pack(read_policy(args.start)), pool, params, args.seed, args.games, args.updates
             )
-            args.out.write_text(json.dumps(export(weights, 1), indent=2) + "\n")
+            save_policy(args.out, export(weights, 1))
         else:
             save = args.command == "data"
             player = pack(read_policy(args.teacher if save else args.policy))

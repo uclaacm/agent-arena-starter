@@ -31,6 +31,13 @@ class JudgeError(RuntimeError):
     """A host fault cannot be attributed to a player or converted to a forfeit."""
 
 
+def configured_runtime():
+    runtime = os.environ.get("AAA_JUDGE_RUNTIME")
+    if runtime is not None and runtime != "runsc":
+        raise JudgeError("AAA_JUDGE_RUNTIME must be runsc or unset for a trusted local pilot")
+    return runtime
+
+
 class SeatCleanupError(JudgeError):
     """Preserve the seat lease until Docker confirms disposal."""
 
@@ -143,9 +150,7 @@ class ContainerAgent:
             raise ValueError("CPU and timeout limits must be positive and finite")
         if cpus < 1e-9:
             raise ValueError("CPU limit would round down to zero")
-        runtime = os.environ.get("AAA_JUDGE_RUNTIME")
-        if runtime is not None and runtime != "runsc":
-            raise JudgeError("AAA_JUDGE_RUNTIME must be runsc or unset for a trusted local pilot")
+        runtime = configured_runtime()
         self._required = {
             "Memory": memory_mb * 2**20, "MemorySwap": memory_mb * 2**20,
             "NanoCpus": int(cpus * 10**9), "PidsLimit": SEAT_PID_LIMIT,
@@ -199,6 +204,17 @@ class ContainerAgent:
         for field in ("CapAdd", "Devices", "DeviceRequests", "Binds", "VolumesFrom"):
             if config.get(field):
                 raise JudgeError(f"Docker seat has an unexpected {field}")
+        logging = config.get("LogConfig")
+        if not isinstance(logging, dict) or logging.get("Type") != "none":
+            raise JudgeError("Docker seat requires logging disabled")
+        limits = config.get("Ulimits")
+        if not isinstance(limits, list) or not all(isinstance(limit, dict) for limit in limits):
+            raise JudgeError("Missing Docker seat ulimits")
+        core = [limit for limit in limits if limit.get("Name") == "core"]
+        if len(core) != 1 or any(
+            type(core[0].get(field)) is not int or core[0][field] != 0 for field in ("Soft", "Hard")
+        ):
+            raise JudgeError("Docker seat requires core dumps disabled")
         mounts = config.get("Mounts")
         if not isinstance(mounts, list) or len(mounts) != 2 or not all(
             isinstance(m, dict) and m.get("Type") == "bind" and m.get("ReadOnly") is True

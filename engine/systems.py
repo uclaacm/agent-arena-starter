@@ -128,6 +128,15 @@ def targets(s: State, p: Params):
                                 s.x[::-1, None, :], s.y[::-1, None, :], n)
     d2 = whole + (rem > 0)
     reach = radius_units(p.reach[s.card, None], n)
+    if p.grid is not None:
+        # Ground melee must be able to stop outside the masonry even when
+        # the next whole stride would enter it. Allow one substep plus the
+        # rounding of its two components. Ranged and aerial reach stay fixed.
+        walker = (p.speed[s.card] > 0) & ~p.flying[s.card]
+        tower = jnp.arange(SLOTS) < 3
+        touch = p.body_radius[s.card] + p.speed[s.card] + 1
+        gap = touch[..., None] + p.body_radius[s.card[::-1, None, :]]
+        reach = jnp.where(walker[..., None] & tower, jnp.maximum(reach, (gap + 1) // 2), reach)
     visible = d2 <= jnp.maximum(radius_units(p.pursuit_range, n), reach) ** 2
     stationary = p.speed[s.card[::-1, None, :]] == 0
     valid = ((s.hp[::-1, None, :] > 0)
@@ -163,11 +172,12 @@ def contacts(s, p, x, y, span):
 
     dx, dy = difference(x), difference(y)
     d2 = dx * dx + dy * dy
-    distance = fixed.isqrt(d2, 12)
+    distance = fixed.isqrt(jnp.minimum(d2, gap * gap), 12)
     mobile = (s.hp > 0) & (s.tick >= s.deploy_until) & (p.speed[s.card] > 0)
     layer = p.flying[s.card]
-    blocks = ((s.hp.ravel() > 0) & (layer[..., None] == layer.ravel())
-              & (s.uid[..., None] != s.uid.ravel()) & (d2 < gap * gap))
+    neighbors = ((s.hp.ravel() > 0) & (layer[..., None] == layer.ravel())
+                 & (s.uid[..., None] != s.uid.ravel()))
+    blocks = neighbors & (d2 < gap * gap)
     # Maximum HP sets mass, so a wounded tank still holds its ground.
     overlap = jnp.where(blocks, gap - distance, 0)
     mass = p.hp[s.card]
@@ -177,17 +187,15 @@ def contacts(s, p, x, y, span):
     px = fixed.round_div(dx * share, normal)
     py = fixed.round_div(dy * share, normal)
 
-    # Head-on traffic needs a passing side. Reflect the sidestep with the
-    # lane, and resolve coincident allies by spawn order within their seat.
+    # An aligned impact has a vertical normal. A second horizontal impulse
+    # used to carry both rivals in the same direction against the rail.
+    # Only exact coincidences lack a normal. Split allies by spawn order
+    # across the lane, and opposing bodies toward their respective banks.
     lane = jnp.where(left_lane(x, span // 2, s.prefer_left), 1, -1)
     rank = jnp.sign(s.uid[..., None] - s.uid.ravel())
-    side = jnp.where(dy != 0, jnp.sign(dy), rank)
-    # Seat swaps reverse dy, so choose the same horizontal convention in
-    # each team's local coordinates. Opponents can instead separate along y.
     rivals = jnp.arange(2)[:, None, None] != (jnp.arange(2 * SLOTS) // SLOTS)
     forward = jnp.array([1, -1], jnp.int32)[:, None, None]
-    side = jnp.where(rivals, 1, jnp.where(dy != 0, side * forward, rank))
-    px = jnp.where(dx == 0, lane[..., None] * side * share, px)
+    px = jnp.where((distance == 0) & ~rivals, lane[..., None] * rank * share, px)
     py = jnp.where((distance == 0) & rivals, -forward * share, py)
 
     # Correct along both axes without turning a pile-up into a launch.
@@ -198,7 +206,85 @@ def contacts(s, p, x, y, span):
     sx, sy = resolve(x, s.x, px), resolve(y, s.y, py)
     length = fixed.isqrt(sx * sx + sy * sy, 12)
     scale = jnp.maximum(1, jnp.maximum(limit, length))
-    return s.x + fixed.round_div(sx * limit, scale), s.y + fixed.round_div(sy * limit, scale)
+    x = s.x + fixed.round_div(sx * limit, scale)
+    y = s.y + fixed.round_div(sy * limit, scale)
+
+    # Constrain the actual candidate steps before checking pairs. A rail or
+    # river bank can consume the displacement another unit was counting on.
+    mid = p.height * FINE_UNITS // 2
+    bank = p.river_width * FINE_UNITS // 2
+    center = p.bridge_x * FINE_UNITS
+    bridge = jnp.where(s.x < span // 2, center, span - center)
+    entering = jnp.abs(s.y - mid) >= bank
+
+    def terrain(x, y):
+        x, y = jnp.clip(x, 0, span), jnp.clip(y, 0, 2 * mid)
+        river = (jnp.abs(y - mid) < bank) & ~layer
+        outside = jnp.abs(x - bridge) > p.formation_spacing
+        y = jnp.where(river & entering & outside, mid + jnp.sign(s.y - mid) * bank, y)
+        x = jnp.where(river & ~entering, jnp.clip(x, bridge - p.formation_spacing,
+                                                 bridge + p.formation_spacing), x)
+        return x, y
+
+    x, y = terrain(x, y)
+    # Rounded mobile positions have one fine unit of tolerance per body.
+    # Spawns may start inside a neighbor. If we pin every other pair at
+    # full spacing immediately, a formation can trap its middle member.
+    # Let a walker transfer pressure between adjacent troops up to its
+    # worst existing squared spacing deficit. That allowance falls to
+    # zero as the formation separates and never applies to masonry.
+    previous = difference(s.x)**2 + difference(s.y)**2
+    walker = (p.speed[s.card] > 0).ravel()
+    required = (gap - jnp.where(walker, 2, 0))**2
+    pressure = jnp.maximum(0, jnp.where(neighbors & walker, required - previous, 0).max(axis=2))
+    minimum = jnp.where(walker, required - pressure[..., None], jnp.minimum(previous, required))
+
+    def conflicts(x, y):
+        return neighbors & mobile[..., None] & (difference(x)**2 + difference(y)**2 < minimum)
+
+    # A neighbor pinned against a rail may be unable to accept its share
+    # of the impulse. Project the remaining step onto the contact tangent.
+    # Scale by the old separation so this never needs a floating normal.
+    old_x, old_y = difference(s.x), difference(s.y)
+    vx, vy = x - s.x, y - s.y
+    inward = -(old_x * vx[..., None] + old_y * vy[..., None])
+    into = conflicts(x, y) & (inward > 0)
+    # Simultaneous corners retain the conservative component check below.
+    slide = into.sum(axis=2) == 1
+    def select(values):
+        return jnp.where(into & slide[..., None], values, 0).sum(axis=2)
+
+    nx, ny, amount = select(old_x), select(old_y), select(inward)
+    norm = jnp.maximum(1, nx * nx + ny * ny)
+    def tangent(v, normal):
+        # Round the normal correction away from the obstacle.
+        return v + jnp.sign(normal) * ((jnp.abs(normal) * amount + norm - 1) // norm)
+
+    tx, ty = tangent(vx, nx), tangent(vy, ny)
+    legal = tx * tx + ty * ty <= (limit + 1)**2
+    x, y = terrain(jnp.where(legal, s.x + tx, x), jnp.where(legal, s.y + ty, y))
+
+    # Cancel only inward components still blocked. Recheck the formation
+    # together, since a follower may need space its leader cannot vacate.
+    # Each iteration removes at least one component, so this terminates
+    # after at most two per mobile body, without a slot-order preference.
+    def closing(old, new):
+        return (new - old)[..., None] * (old[..., None] - old.ravel()) < 0
+
+    def resolve_queue(x, y):
+        conflict = conflicts(x, y)
+        stop_x = (conflict & closing(s.x, x)).any(axis=2)
+        stop_y = (conflict & closing(s.y, y)).any(axis=2)
+        outside = jnp.abs(x - bridge) > p.formation_spacing
+        # At a deck corner the two components can be legal only together.
+        corner = ((entering & (jnp.abs(s.x - bridge) > p.formation_spacing) & stop_x)
+                  | (~entering & outside & stop_y)) & ~layer
+        return (jnp.where(stop_x | corner, s.x, x), jnp.where(stop_y | corner, s.y, y),
+                (stop_x | stop_y).any())
+
+    x, y, _ = jax.lax.while_loop(lambda state: state[2], lambda state: resolve_queue(*state[:2]),
+                                 resolve_queue(x, y))
+    return x, y
 
 
 def route_bridge(s, tx, ty, mid, bank, span, center):
@@ -234,8 +320,16 @@ def route_around(s, p, dx, dy, tx, ty, in_range, bridge, span, mid, bank):
     waiting = in_range | (s.tick < s.deploy_until)
     traffic = ally & (waiting.ravel() | (speed.ravel() < speed[..., None]))
     terrain = (speed.ravel() == 0) & ((s.x.ravel() != tx[..., None]) | (s.y.ravel() != ty[..., None]))
-    valid = ((terrain | traffic) & (s.hp.ravel() > 0) & ~p.flying[s.card].ravel()
-             & (ahead > 0) & (ahead <= length[..., None] * UNITS)
+    # Opposing siege units ignore one another when selecting targets, but
+    # still occupy the same narrow crossing. Include them in the existing
+    # first-obstacle query before they touch, without changing their locks.
+    on_deck = jnp.abs(s.y - mid) <= bank
+    siege = p.siege[s.card] & ~p.flying[s.card]
+    # Start sharing the crossing even if the second walker is at the ramp.
+    passing = (~ally & siege[..., None] & siege.ravel()
+               & (on_deck[..., None] | on_deck.ravel()) & (jnp.abs(ry) <= 2 * bank))
+    valid = ((terrain | traffic | passing) & (s.hp.ravel() > 0) & ~p.flying[s.card].ravel()
+             & (ahead > 0) & (passing | (ahead <= length[..., None] * UNITS))
              & (jnp.abs(lateral) < clearance))
     # Spires exchange slots under a map reflection. They cannot both lie
     # abreast inside this narrow corridor. For equal projections prefer
@@ -252,7 +346,6 @@ def route_around(s, p, dx, dy, tx, ty, in_range, bridge, span, mid, bank):
     side = jnp.where(cross == 0, -seat * inward, -jnp.sign(cross))
     # Near a rail pass toward the open part of the deck instead of walking
     # into the clamp. The priority returns to the goal once the path clears.
-    on_deck = jnp.abs(s.y - mid) <= bank
     toward_center = jnp.sign(uy) * jnp.sign(first(rx) + s.x - bridge)
     side = jnp.where(on_deck & (toward_center != 0), toward_center, side)
     forward = jnp.maximum(0, first(ahead) - radius)
@@ -262,7 +355,25 @@ def route_around(s, p, dx, dy, tx, ty, in_range, bridge, span, mid, bank):
     shift = fixed.round_div(offset, UNITS)
     sx = fixed.round_div(ux * advance - uy * shift, UNITS)
     sy = fixed.round_div(uy * advance + ux * shift, UNITS)
-    divert = valid.any(axis=-1) & ~p.flying[s.card] & (shift != 0)
+    # Share the available width. Keep an established left/right order,
+    # otherwise use the spawn order with the seat bit removed. For identical
+    # spawns, the match seed selects which bank takes the inside track.
+    local = (s.uid - jnp.arange(2)[:, None] * SLOTS) * p.hp.size + s.card
+    order = jnp.sign(local - local.ravel()[index[..., 0]])
+    order = jnp.where(order == 0, jnp.where(s.prefer_south, seat, -seat), order)
+    direction = jnp.where(first(rx) == 0, inward * order, -jnp.sign(first(rx)))
+    room = (radius // UNITS + 1) // 2
+    clear = direction * jnp.maximum(0, room - direction * (s.x - bridge))
+    pass_by = first(passing)
+    sx = jnp.where(pass_by, clear, sx)
+    # Use the remaining circular clearance, so one walker need not back
+    # away while its counterpart is already stepping onto the other side.
+    gap = radius // UNITS
+    across = jnp.minimum(gap, jnp.abs(first(rx)))
+    along = fixed.isqrt(gap * gap - across * across, 12)
+    stride = jnp.maximum(0, jnp.abs(first(ry)) - along) // 2
+    sy = jnp.where(pass_by, jnp.sign(dy) * stride, sy)
+    divert = valid.any(axis=-1) & ~p.flying[s.card] & ((shift != 0) | pass_by)
     return jnp.where(divert, sx, dx), jnp.where(divert, sy, dy)
 
 
@@ -307,15 +418,6 @@ def move(s, p, tx, ty, in_range):
 
     if p.grid is not None:
         x, y = contacts(s, p, x, y, span)
-        x, y = jnp.clip(x, 0, span), jnp.clip(y, 0, 2 * mid)
-        # A contact at the bank must not push a unit into open water or
-        # teleport it sideways onto the closest bridge.
-        ground = ~p.flying[s.card]
-        river = (jnp.abs(y - mid) < bank) & ground
-        outside = jnp.abs(x - bridge) > gap
-        entered = jnp.abs(s.y - mid) >= bank
-        y = jnp.where(river & outside & entered, entrance, y)
-        x = jnp.where(river & ~entered, jnp.clip(x, bridge - gap, bridge + gap), x)
         return x, y, fine
 
     # Resolve same-layer friendly contact simultaneously. Integer contributions

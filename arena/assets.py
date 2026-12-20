@@ -12,12 +12,8 @@ def datasets():
 
 
 def players():
-    from training.grid import PLAYERS, REFERENCES, WEIGHTS
-    return {
-        **{name: DATA / "python" / name for name in PLAYERS},
-        **{name: DATA / "grid" / name for name in WEIGHTS},
-        **{name: ROOT / "reference" / name for name in REFERENCES},
-    }
+    from training.grid import BASELINES
+    return BASELINES.copy()
 
 
 def main():

@@ -1,4 +1,4 @@
-"""Inspect an entry, package a grid player, or submit a compact JSON policy."""
+"""Inspect an entry, package a grid player, or submit an Arena model."""
 
 import argparse
 import ast
@@ -36,8 +36,18 @@ def read(path):
 
 def compact(path):
     """Only a validated compact policy can reach the submission endpoint."""
+    if path.suffix.lower() == ".onnx":
+        from .onnx_policy import decode
+        if path.is_symlink() or not path.is_file():
+            raise ValueError("Select a regular ONNX file")
+        with path.open("rb") as stream:
+            raw = stream.read(LIMIT + 1)
+        if len(raw) > LIMIT:
+            raise ValueError("Model exceeds 64 KiB")
+        decode(raw)
+        return raw
     if path.suffix != ".json":
-        raise ValueError("Select a compact JSON policy for the ladder")
+        raise ValueError("Select an Arena ONNX model for the ladder")
     obj = validate_policy(json.loads(read(path)))
     return json.dumps(obj, allow_nan=False, separators=(",", ":")).encode()
 
@@ -75,6 +85,10 @@ def bundle(folder):
         if not isinstance(policy, dict) or not policy:
             raise ValueError("Expected a nonempty JSON object in policy.json")
         json.dumps(policy, allow_nan=False)
+    return checked_size(files)
+
+
+def checked_size(files):
     encoded = json.dumps(files, ensure_ascii=False, separators=(",", ":")).encode()
     if len(encoded) > LIMIT:
         raise ValueError("Encoded player exceeds 64 KiB")
@@ -83,8 +97,22 @@ def bundle(folder):
 
 def package(folder, out):
     files = bundle(folder)
+    if out.name == "agent.py":
+        source = files["agent.py"]
+        if len(files) > 1:
+            if source != read(TEMPLATE):
+                raise ValueError("Custom player with extra files requires a ZIP. Your code was left unchanged.")
+            # Embed the two JSON values as data. Never import the submitted code.
+            values = [json.loads(files[name]) for name in FILES[1:]]
+            data = json.dumps(values, separators=(",", ":"), allow_nan=False)
+            source += f"\nPlayer.checkpoint = json.loads({data!r})\n"
+        checked_size({"agent.py": source})
+        out.parent.mkdir(parents=True, exist_ok=True)
+        with out.open("x", encoding="utf-8") as stream:
+            stream.write(source)
+        return ["agent.py"]
     if out.suffix != ".zip":
-        raise ValueError("Choose a new .zip filename")
+        raise ValueError("Choose a new .zip filename or an agent.py file")
     out.parent.mkdir(parents=True, exist_ok=True)
     with ZipFile(out, "x", compression=ZIP_DEFLATED) as archive:
         for name, text in files.items():
@@ -120,7 +148,8 @@ def submit(path, server, key_file=None, *, send=False):
     try:
         # Direct connection. Never follow redirects, repeat a POST or display remote text.
         conn.request("POST", "/api/submit", body=body, headers={
-            "Content-Type": "application/json", "Authorization": "Bearer " + token,
+            "Content-Type": "application/onnx" if path.suffix.lower() == ".onnx" else "application/json",
+            "Authorization": "Bearer " + token,
         })
         response = conn.getresponse()
         code = response.status
@@ -148,7 +177,7 @@ def main(argv=None):
     cli = argparse.ArgumentParser(description=__doc__)
     commands = cli.add_subparsers(required=True, dest="command")
     commands.add_parser("list", help="List starter entries by event type")
-    check = commands.add_parser("check", help="Check a compact JSON file or grid player directory")
+    check = commands.add_parser("check", help="Check an Arena ONNX model or grid player directory")
     check.add_argument("path", type=Path)
     pack = commands.add_parser("pack", help="Bundle a grid player for sharing")
     pack.add_argument("folder", type=Path)
@@ -174,11 +203,18 @@ def main(argv=None):
         elif args.command == "check":
             if args.path.is_dir():
                 print("Grid files checked without execution:", ", ".join(bundle(args.path)))
+            elif args.path.name == "agent.py":
+                if len(bundle(args.path.parent)) != 1:
+                    raise ValueError("Select a directory to check a player with separate data files")
+                print("Single Python file checked without execution.")
             else:
                 print(f"Valid compact policy ({len(compact(args.path))} bytes)")
         elif args.command == "pack":
             names = package(args.folder, args.out)
-            print(f"Wrote {args.out}. Unzip and select {', '.join(names)} for private Python practice.")
+            if args.out.name == "agent.py":
+                print(f"Wrote {args.out}. Submit this one file at a Python event.")
+            else:
+                print(f"Wrote {args.out}. Contains {', '.join(names)} for Python events.")
         else:
             print(submit(args.path, args.server, args.key_file, send=args.send))
     except (ValueError, OSError, RecursionError) as exc:

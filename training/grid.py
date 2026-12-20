@@ -25,7 +25,13 @@ from .rollout import reward
 PLAYERS = {"adaptive": Adaptive, "bridge": Bridge, "random": RandomPlayer}
 REFERENCES = ("student", "selfplay")
 WEIGHTS = ("clone", "diffusion", "refined", "ppo", "evolution")
-EXAMPLES = Path(__file__).resolve().parents[1] / "examples" / "grid"
+ROOT = Path(__file__).resolve().parents[1]
+EXAMPLES = ROOT / "examples" / "grid"
+BASELINES = {
+    **{name: ROOT / "examples" / "python" / name for name in PLAYERS},
+    **{name: EXAMPLES / name for name in WEIGHTS},
+    **{name: ROOT / "reference" / name for name in REFERENCES},
+}
 
 
 def load_player(source, seed):
@@ -34,7 +40,7 @@ def load_player(source, seed):
         player = PLAYERS[source]()
         player.reset(seed)
         return player
-    folder = EXAMPLES / source if source in WEIGHTS else Path(source)
+    folder = BASELINES.get(source, Path(source))
     if not all((folder / f).is_file() for f in ("arena.json", "policy.json")):
         raise ValueError("Choose a named grid baseline or a checkpoint folder with arena.json and policy.json")
     import torch
@@ -224,7 +230,23 @@ def config():
                 names=NAMES[:HEART], slots=ARENA["troop_slots"], rules=RULES)
 
 
-def clone(paths, epochs, out, *, steps=None, seed=33):
+def mirror_lanes(rows: Sample) -> Sample:
+    """Reflect supervised examples across the river crossings, preserving seat and hand."""
+    view = rows.view
+    units = view.units.copy()
+    alive = units[..., 1] > 0
+    units[..., 2][alive] = grid.WIDTH * FINE_UNITS - units[..., 2][alive]
+    mask = view.action_mask.copy()
+    cells = view.action_mask[:, 1:].reshape(len(mask), 4, grid.HEIGHT, grid.WIDTH)
+    mask[:, 1:] = cells[..., ::-1].reshape(len(mask), -1)
+    mirrored = view._replace(towers=view.towers[..., [0, 2, 1]], units=units, action_mask=mask)
+    actions = rows.action.astype(np.int64)
+    deploy = actions > 0
+    actions[deploy] += grid.WIDTH - 1 - 2 * ((actions[deploy] - 1) % grid.WIDTH)
+    return rows._replace(view=mirrored, action=actions.astype(rows.action.dtype))
+
+
+def clone(paths, epochs, out, *, steps=None, seed=33, mirror=False):
     """Import PyTorch only in the optional training path."""
     import torch
     from .grid_player import Model
@@ -232,6 +254,8 @@ def clone(paths, epochs, out, *, steps=None, seed=33):
     if epochs < 1:
         raise ValueError("Choose at least one epoch")
     data = demonstrations(paths)
+    if mirror:
+        data = jax.tree.map(lambda a, b: np.concatenate((a, b)), data, mirror_lanes(data))
     # A forced wait teaches nothing. Exclude failed proposals from imitation too.
     keep = data.view.action_mask[:, 1:].any(1) & ((data.action == 0) | data.accepted)
     if not np.any(keep & (data.action > 0)):
@@ -344,6 +368,7 @@ def main():
     for name in ("clone", "diffusion"):
         fit = commands.add_parser(name, help=f"Fit a PyTorch {name} player from recordings")
         fit.add_argument("files", nargs="+", type=Path)
+        fit.add_argument("--mirror", action="store_true", help="Also train on lane reflections")
         fit.add_argument("--epochs", type=int, default=50)
         fit.add_argument("--out", type=Path, required=True)
         if name == "diffusion":
@@ -405,9 +430,9 @@ def main():
         elif args.command == "refine":
             refine(args.folder, args.against, args.seed, args.games, args.out)
         elif args.command == "diffusion":
-            clone(args.files, args.epochs, args.out, steps=args.steps, seed=args.seed)
+            clone(args.files, args.epochs, args.out, steps=args.steps, seed=args.seed, mirror=args.mirror)
         else:
-            clone(args.files, args.epochs, args.out)
+            clone(args.files, args.epochs, args.out, mirror=args.mirror)
     except (ValueError, OSError, ImportError) as error:
         cli.error(str(error))
 

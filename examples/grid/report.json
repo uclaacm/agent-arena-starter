@@ -1,18 +1,18 @@
 {
-  "rules": "246ccd865f3ed7f1f415563af54338e279bce73e3f880adec7565e96aefcd955",
+  "rules": "f7acd2ae035197fe6563b2dd3a86e396e6a510be5cbe4f1a2bda390161175c16",
   "format": "aaa-grid-v2",
   "games": [
     {
       "name": "adaptive-33-seat0.npz",
-      "prompts": 441,
-      "placements": 40,
-      "sha256": "b667393c08cd107644f8bf17498191a6e5de82c95a04768e535d4562eec5c51b"
+      "prompts": 599,
+      "placements": 68,
+      "sha256": "959a4a08a6c65eccb8fc163bf5d0b6b98a8bb5e0217a2671691fa5a0f4f37331"
     },
     {
       "name": "adaptive-33-seat1.npz",
-      "prompts": 360,
-      "placements": 30,
-      "sha256": "bb9f293974aced2be80b8ad9ff6e37f877081ad8bebca288272a9e60835fb313"
+      "prompts": 387,
+      "placements": 33,
+      "sha256": "1257bcafb336ba4ce17d6c185e6fa6b6d74d0257136f612c783d63bfb7e4875d"
     }
   ],
   "training": {
@@ -49,38 +49,38 @@
     "wins": 0,
     "draws": 0,
     "losses": 2,
-    "deployments": 26,
+    "deployments": 102,
     "rejected": 0,
-    "prompts": 706
+    "prompts": 1063
   },
   "diffusion": {
     "wins": 1,
     "draws": 0,
     "losses": 1,
-    "deployments": 156,
-    "rejected": 0,
-    "prompts": 1200
-  },
-  "refined": {
-    "wins": 2,
-    "draws": 0,
-    "losses": 0,
     "deployments": 157,
     "rejected": 0,
     "prompts": 1200
   },
-  "ppo": {
-    "wins": 2,
+  "refined": {
+    "wins": 0,
     "draws": 0,
-    "losses": 0,
-    "deployments": 161,
+    "losses": 2,
+    "deployments": 158,
+    "rejected": 0,
+    "prompts": 1200
+  },
+  "ppo": {
+    "wins": 0,
+    "draws": 0,
+    "losses": 2,
+    "deployments": 158,
     "rejected": 0,
     "prompts": 1200
   },
   "evolution": {
-    "wins": 1,
+    "wins": 2,
     "draws": 0,
-    "losses": 1,
+    "losses": 0,
     "deployments": 146,
     "rejected": 0,
     "prompts": 1200
@@ -89,7 +89,7 @@
     "wins": 1,
     "draws": 0,
     "losses": 1,
-    "deployments": 131,
+    "deployments": 130,
     "rejected": 0,
     "prompts": 1200
   },
@@ -99,12 +99,12 @@
     "losses": 2,
     "deployments": 65,
     "rejected": 0,
-    "prompts": 812
+    "prompts": 822
   },
   "random": {
-    "wins": 1,
+    "wins": 0,
     "draws": 0,
-    "losses": 1,
+    "losses": 2,
     "deployments": 164,
     "rejected": 0,
     "prompts": 1200

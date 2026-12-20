@@ -1,4 +1,4 @@
-"""Play compact JSON policies, grid checkpoints and local SDK agents together."""
+"""Play Arena models, grid checkpoints and local SDK agents together."""
 
 from pathlib import Path
 
@@ -8,11 +8,9 @@ import numpy as np
 from engine import load_params, reset, step
 from orchestrator.agent_sdk import Agent
 from orchestrator.timed_match import observation, order, research_seed
-from training.grid import PLAYERS, REFERENCES, load_player
+from training.grid import PLAYERS, load_player
 from training.policy import PUBLIC, pack, policy_cost, read_policy
 from training.rollout import decide_move
-
-from . import ROOT
 
 
 _reset = jax.jit(reset)
@@ -32,7 +30,7 @@ def _player(source, seed, seat, params):
         player.reset(research_seed(seed, seat))
     elif not isinstance(source, (str, Path)):
         raise ValueError("Choose an Agent subclass, a baseline name or a model path")
-    elif source not in PLAYERS and (source in PUBLIC or Path(source).suffix == ".json"):
+    elif source not in PLAYERS and (source in PUBLIC or Path(source).suffix.lower() in (".onnx", ".json")):
         policy = read_policy(source)
         weights = pack(policy)
 
@@ -41,8 +39,7 @@ def _player(source, seed, seat, params):
 
         return predict, policy_cost(policy)
     else:
-        folder = ROOT / "reference" / source if source in REFERENCES else source
-        player = load_player(folder, research_seed(seed, seat))
+        player = load_player(source, research_seed(seed, seat))
 
     def act(board, turn):
         view = observation(board, seat, params, None)

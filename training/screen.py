@@ -9,7 +9,7 @@ import sys
 from . import grid
 
 OPPONENTS = ("bridge", "random")
-BASELINES = (*grid.WEIGHTS, *grid.PLAYERS)
+BASELINES = tuple(grid.BASELINES)
 
 
 def screen(players=BASELINES, *, seed=8100, pairs=1):
@@ -40,7 +40,7 @@ def screen(players=BASELINES, *, seed=8100, pairs=1):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("players", nargs="*", default=BASELINES,
-                        help="Baseline names or grid checkpoint folders. Defaults to all eight baselines.")
+                        help="Baseline names or grid checkpoint folders. Defaults to all bundled grid players.")
     parser.add_argument("--seed", type=int, default=8100, help="First seed shared by every matchup")
     parser.add_argument("--pairs", type=int, default=1, help="Consecutive seeds per opponent")
     parser.add_argument("--out", type=Path, help="New JSON file. Defaults to stdout.")

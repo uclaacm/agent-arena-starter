@@ -85,7 +85,19 @@ def validate_policy(obj: dict) -> dict:
 
 def read_policy(name):
     path = EXAMPLES / f"{name}.json" if name in PUBLIC else Path(name)
+    if path.suffix.lower() == ".onnx":
+        from .onnx_policy import decode, profiles
+        with path.open("rb") as stream:
+            return decode(stream.read(1 + max(len(graph) for graph, _ in profiles())))
     return validate_policy(json.loads(path.read_text()))
+
+
+def save_policy(path, policy):
+    if path.suffix.lower() == ".onnx":
+        from .onnx_policy import encode
+        path.write_bytes(encode(policy))
+    else:
+        path.write_text(json.dumps(validate_policy(policy), indent=2) + "\n")
 
 
 def examples():

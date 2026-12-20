@@ -7,10 +7,7 @@ import torch
 from torch import nn
 from torch.nn import functional as F
 
-if __package__:
-    from orchestrator.agent_sdk import Agent, deploy, wait
-else:
-    from agent_sdk import Agent, deploy, wait
+from arena import Agent, deploy, wait
 
 
 class Model(nn.Module):
@@ -202,18 +199,26 @@ class Model(nn.Module):
 
 
 class Player(Agent):
+    checkpoint = None
+
     def reset(self, seed):
-        self.load(Path(__file__).parent)
+        if self.checkpoint is None:
+            self.load(Path(__file__).parent)
+        else:
+            self.restore(*self.checkpoint)
         self.seed(seed)
 
     def seed(self, seed):
         self.generator = torch.Generator().manual_seed(seed)
 
     def load(self, folder):
+        self.restore(json.loads((folder / "arena.json").read_text()),
+                     json.loads((folder / "policy.json").read_text()))
+
+    def restore(self, arena, weights):
         self.seed(0)
-        self.arena = json.loads((folder / "arena.json").read_text())
+        self.arena = arena
         self.model = Model(self.arena)
-        weights = json.loads((folder / "policy.json").read_text())
         self.model.load_state_dict({k: torch.tensor(v) for k, v in weights.items()})
         if not all(torch.isfinite(w).all() for w in self.model.parameters()):
             raise ValueError("Expected finite grid weights")

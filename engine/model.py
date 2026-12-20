@@ -49,8 +49,8 @@ BODIES = {
     "Quill": Body(41, 24),
     "Sunburst": Body(0, 0),
     "Hailbloom": Body(0, 0),
-    "Heart": Body(62, 16),
-    "Spire": Body(62, 10),
+    "Heart": Body(100, 16),
+    "Spire": Body(100, 10),
 }
 
 
@@ -115,6 +115,7 @@ def deck_catalog():
         "ticksPerSecond": SETTINGS.ticks_per_second,
         "decks": {key: deck._asdict() for key, deck in DECKS.items()},
         "pairs": PAIRS,
+        "towerRadius": {r["name"]: BODIES[r["name"]].radius / 100 for r in ROSTER if not r["cost"]},
         "cards": {
             r["name"]: dict(r, body_radius=BODIES[r["name"]].radius / 100,
                             windup_ms=BODIES[r["name"]].windup * 1000 // (SETTINGS.ticks_per_second * SUBSTEPS))
@@ -179,11 +180,13 @@ def load_params(*, selection=None, combat="instant") -> Params:
     body_radius = windup = None
     if grid is not None:
         sizes = [fixed_value(Fraction(BODIES[name].radius, 100), FINE_UNITS) for name in NAMES]
-        if 2 * (2 * max(sizes)) ** 2 >= 2 ** 24:
+        # contacts() takes the square root only up to the contact gap.
+        if 2 * max(sizes) >= 2 ** 12:
             raise ValueError("Contact exceeds the 12-bit square root")
+        largest_unit = max(size for row, size in zip(ROSTER, sizes) if row["cost"])
         for row, size in zip(ROSTER, sizes):
-            if row["count"] and size + max(sizes) > fixed_value(row["reach"], FINE_UNITS):
-                raise ValueError(f"{row['name']} cannot reach an adjacent tower")
+            if row["count"] and size + largest_unit > fixed_value(row["reach"], FINE_UNITS):
+                raise ValueError(f"{row['name']} cannot reach an adjacent troop")
         body_radius = jnp.asarray(sizes, jnp.int32)
         windup = jnp.asarray([BODIES[name].windup for name in NAMES], jnp.int32)
     cards = lineup(selection)
@@ -230,6 +233,7 @@ class State(NamedTuple):
     done: Array
     winner: Array
     prefer_left: Array
+    prefer_south: Array
     elixir: Array
     deck: Array
     hp: Array
@@ -290,8 +294,9 @@ def reset(key: Array, p: Params) -> State:
         fine=FineClock(elapsed=jnp.int32(0), lock_age=zeros, released=zeros, impact=zeros,
                        spell_tick=zeros[:, 0], carry_x=zeros, carry_y=zeros, grid=p.grid) if fine else None,
         tick=jnp.int32(0), done=jnp.bool_(False), winner=jnp.int32(-1),
-        # A mirrored fixture flips this bit along with the left/right terrain.
+        # Each reflection reverses only its own tie-break axis.
         prefer_left=prefer_left,
+        prefer_south=(jax.random.bits(jax.random.fold_in(key, 3), dtype=jnp.uint32) >> 31) == 0,
         elixir=jnp.full(2, p.starting_energy * (ENERGY_SCALE if fine else 1), dtype), deck=deck,
         hp=zeros.at[:, :3].set(p.hp[towers]), card=card, x=x, y=y, cooldown=zeros,
         uid=jnp.arange(2 * SLOTS, dtype=jnp.int32).reshape(2, SLOTS),

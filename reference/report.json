@@ -1,6 +1,6 @@
 {
   "format": "aaa-grid-v2",
-  "rules": "246ccd865f3ed7f1f415563af54338e279bce73e3f880adec7565e96aefcd955",
+  "rules": "f7acd2ae035197fe6563b2dd3a86e396e6a510be5cbe4f1a2bda390161175c16",
   "seed": 8200,
   "pairs": 2,
   "seats": [
@@ -16,36 +16,36 @@
     "wins": 16,
     "draws": 0,
     "losses": 16,
-    "deployments": 1345,
+    "deployments": 1585,
     "rejected": 0,
-    "prompts": 14050
+    "prompts": 14714
   },
   "players": {
     "clone": {
       "total": {
-        "wins": 0,
+        "wins": 1,
         "draws": 0,
-        "losses": 8,
-        "deployments": 45,
+        "losses": 7,
+        "deployments": 253,
         "rejected": 0,
-        "prompts": 2880
+        "prompts": 3224
       },
       "opponents": {
         "bridge": {
           "wins": 0,
           "draws": 0,
           "losses": 4,
-          "deployments": 29,
+          "deployments": 136,
           "rejected": 0,
-          "prompts": 1440
+          "prompts": 1686
         },
         "random": {
-          "wins": 0,
+          "wins": 1,
           "draws": 0,
-          "losses": 4,
-          "deployments": 16,
+          "losses": 3,
+          "deployments": 117,
           "rejected": 0,
-          "prompts": 1440
+          "prompts": 1538
         }
       }
     },
@@ -54,26 +54,26 @@
         "wins": 4,
         "draws": 0,
         "losses": 4,
-        "deployments": 533,
+        "deployments": 531,
         "rejected": 0,
-        "prompts": 4242
+        "prompts": 4271
       },
       "opponents": {
         "bridge": {
-          "wins": 3,
+          "wins": 4,
           "draws": 0,
-          "losses": 1,
-          "deployments": 287,
+          "losses": 0,
+          "deployments": 258,
           "rejected": 0,
-          "prompts": 2237
+          "prompts": 2108
         },
         "random": {
-          "wins": 1,
+          "wins": 0,
           "draws": 0,
-          "losses": 3,
-          "deployments": 246,
+          "losses": 4,
+          "deployments": 273,
           "rejected": 0,
-          "prompts": 2005
+          "prompts": 2163
         }
       }
     },
@@ -82,9 +82,9 @@
         "wins": 8,
         "draws": 0,
         "losses": 0,
-        "deployments": 263,
+        "deployments": 262,
         "rejected": 0,
-        "prompts": 2902
+        "prompts": 2900
       },
       "opponents": {
         "bridge": {
@@ -99,52 +99,52 @@
           "wins": 4,
           "draws": 0,
           "losses": 0,
-          "deployments": 133,
+          "deployments": 132,
           "rejected": 0,
-          "prompts": 1462
+          "prompts": 1460
         }
       },
       "adaptive_holdout": {
         "wins": 3,
         "draws": 0,
         "losses": 1,
-        "deployments": 271,
+        "deployments": 269,
         "rejected": 0,
-        "prompts": 2356
+        "prompts": 2331
       }
     },
     "selfplay": {
       "total": {
-        "wins": 4,
+        "wins": 3,
         "draws": 0,
-        "losses": 4,
-        "deployments": 504,
+        "losses": 5,
+        "deployments": 539,
         "rejected": 0,
-        "prompts": 4026
+        "prompts": 4319
       },
       "opponents": {
         "bridge": {
           "wins": 2,
           "draws": 0,
           "losses": 2,
-          "deployments": 257,
+          "deployments": 298,
           "rejected": 0,
-          "prompts": 2046
+          "prompts": 2311
         },
         "random": {
-          "wins": 2,
+          "wins": 1,
           "draws": 0,
-          "losses": 2,
-          "deployments": 247,
+          "losses": 3,
+          "deployments": 241,
           "rejected": 0,
-          "prompts": 1980
+          "prompts": 2008
         }
       },
       "adaptive_holdout": {
         "wins": 0,
         "draws": 0,
         "losses": 4,
-        "deployments": 327,
+        "deployments": 320,
         "rejected": 0,
         "prompts": 2400
       }

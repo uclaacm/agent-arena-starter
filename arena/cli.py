@@ -7,7 +7,7 @@ from pathlib import Path
 from . import DATA
 
 
-STUDENT = Path("logs/student.json")
+STUDENT = Path("logs/student.onnx")
 COMPACT = ("clone", "ppo", "diffusion", "refine")
 GRID = ("grid-clone", "grid-ppo", "grid-diffusion", "grid-refine", "evolution")
 
@@ -28,15 +28,16 @@ def _training_options(argv):
     algo = name.removeprefix("grid-")
     cli = argparse.ArgumentParser(
         parents=[method], allow_abbrev=False, formatter_class=argparse.ArgumentDefaultsHelpFormatter,
-        description="Train a JSON entry or a grid player. Use --method NAME --help for each recipe.",
+        description="Train an ONNX model or a grid player. Use --method NAME --help for each recipe.",
     )
     cli.add_argument("--out", type=Path, default=STUDENT if compact else Path("logs") / name,
-                     help="JSON file" if compact else "New checkpoint directory")
+                     help="Arena ONNX model" if compact else "New checkpoint directory")
     if name != "clone":
         cli.add_argument("--seed", type=int, default=73, help="First random seed")
     if algo in ("clone", "diffusion"):
         sources = cli.add_mutually_exclusive_group()
         if not compact:
+            cli.add_argument("--mirror", action="store_true", help="Also train on lane reflections")
             sources.add_argument("--expert", action="store_true", help="Use the four bundled Evolution games")
         sources.add_argument("--data", nargs="+", type=Path, help="Training NPZ files, defaults to bundled examples")
         if name != "diffusion":
@@ -45,7 +46,11 @@ def _training_options(argv):
             cli.add_argument("--steps", type=_positive, default=4, help="Denoising steps")
     else:
         opponent = "house" if compact else "self" if algo == "ppo" else "bridge"
-        cli.add_argument("--against", default=opponent, help="Training opponent")
+        opponents = cli.add_mutually_exclusive_group()
+        opponents.add_argument("--against", default=opponent, help="Training opponent")
+        if name == "grid-ppo":
+            opponents.add_argument("--pool", nargs="+", help="Rotate opponents in two-seat pairs. "
+                                   "Set --games to a multiple of twice the pool size.")
         cli.add_argument("--start", help="Initial policy")
         if algo == "evolution":
             cli.add_argument("--population", type=_positive, default=2, help="Candidates per generation")
@@ -62,8 +67,8 @@ def _train_compact(args):
     from training.__main__ import main
     from training.entry import compact
 
-    if args.out.suffix != ".json":
-        raise ValueError("Choose a .json output for the compact ladder")
+    if args.out.suffix.lower() not in (".onnx", ".json"):
+        raise ValueError("Choose an .onnx output for the model ladder")
     options = [args.method, "--out", str(args.out)]
     if args.method in ("clone", "diffusion"):
         options.extend(map(str, args.data or [DATA / "demo.npz"]))
@@ -72,7 +77,7 @@ def _train_compact(args):
             raise ValueError("Use --method grid-ppo for self-play")
         if args.against in ("bridge", "adaptive"):
             raise ValueError(f"Use --method grid-{args.method} to train against {args.against}. "
-                             "Compact training supports house, random, rush, warden or another JSON file.")
+                             "Compact training supports house, random, rush, warden or another Arena model.")
         options.extend(["--combat", "grid", "--against", args.against])
         if args.method == "ppo":
             options.extend(["--start", args.start or str(DATA / "trained/clone.json")])
@@ -84,7 +89,7 @@ def _train_compact(args):
             options.extend(["--" + flag, str(getattr(args, flag))])
     main(options)
     size = len(compact(args.out))
-    print(f"Valid compact policy ({size} bytes). Submit {args.out} to the JSON ladder.")
+    print(f"Valid compact policy ({size} bytes). Submit {args.out} to the model ladder.")
 
 
 def _train_grid(args):
@@ -97,13 +102,15 @@ def _train_grid(args):
         paths = args.data or sorted(grid.EXAMPLES.glob("*.npz"))
         if args.expert:
             paths = sorted((DATA.parent / "reference").glob("expert-*.npz"))
-        grid.clone(paths, args.epochs, args.out, steps=getattr(args, "steps", None), seed=args.seed)
+        grid.clone(paths, args.epochs, args.out, steps=getattr(args, "steps", None),
+                   seed=args.seed, mirror=args.mirror)
     elif args.method == "grid-refine":
         source = Path(args.start) if args.start else grid.EXAMPLES / "diffusion"
         grid.refine(source, args.against, args.seed, args.games, args.out)
     elif args.method == "grid-ppo":
         from training.grid_ppo import train
-        train(games=args.games, against=args.against, start=args.start, seed=args.seed, out=args.out)
+        train(games=args.games, against=args.pool or args.against, start=args.start,
+              seed=args.seed, out=args.out)
     else:
         from training.grid_evolution import train
         train(population=args.population, generations=args.generations, against=args.against,
@@ -127,8 +134,8 @@ def train_main(argv=None):
 def evaluate_main(argv=None):
     cli = argparse.ArgumentParser(description="Play both seats against a named opponent or checkpoint.")
     cli.add_argument("--player", default=str(STUDENT) if STUDENT.exists() else "agent",
-                     help="agent for your local Player, a baseline name, a JSON file or grid directory")
-    cli.add_argument("--against", default="adaptive", help="Opponent name, JSON file or grid directory")
+                     help="agent for your local Player, a baseline name, a model file or grid directory")
+    cli.add_argument("--against", default="adaptive", help="Opponent name, model file or grid directory")
     cli.add_argument("--pairs", type=_positive, default=1, help="Number of paired seeds")
     cli.add_argument("--seed", type=int, default=7000, help="First game seed")
     args = cli.parse_args(argv)
