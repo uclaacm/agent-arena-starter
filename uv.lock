@@ -18,7 +18,7 @@ wheels = [
 [[package]]
 name = "agent-arena"
 version = "1.0.0"
-source = { git = "https://github.com/uclaacm/agent-arena-starter.git?rev=7949b25a5a8425bae11d4b141c8e08156cc9c357#7949b25a5a8425bae11d4b141c8e08156cc9c357" }
+source = { git = "https://github.com/uclaacm/agent-arena-starter.git?rev=75b2f6aed68983ad44d8443c4f521239bd7aaa66#75b2f6aed68983ad44d8443c4f521239bd7aaa66" }
 dependencies = [
     { name = "gymnasium" },
     { name = "jax" },
@@ -47,7 +47,7 @@ notebook = [
 
 [package.metadata]
 requires-dist = [
-    { name = "agent-arena", git = "https://github.com/uclaacm/agent-arena-starter.git?rev=7949b25a5a8425bae11d4b141c8e08156cc9c357" },
+    { name = "agent-arena", git = "https://github.com/uclaacm/agent-arena-starter.git?rev=75b2f6aed68983ad44d8443c4f521239bd7aaa66" },
     { name = "ipykernel", marker = "extra == 'notebook'" },
     { name = "jupyterlab", marker = "extra == 'notebook'" },
     { name = "torch", marker = "sys_platform != 'darwin'", specifier = "==2.15.0", index = "https://download.pytorch.org/whl/cpu" },
