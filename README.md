@@ -1,125 +1,118 @@
-# Agent Arena
+# ACM AI at UCLA · Agent Arena
 
-Build a player, test it from both sides and play against it yourself. You can train without joining a team.
+Welcome to Agent Arena! Imagine you're in the middle of a game. Your opponent is about to reach your left tower. You can afford to play a card to defend it, but that would leave your right tower wide open. What would you do?
 
-## Start in a notebook
+At ACM AI, we're going to see if we can teach a computer to make that decision. We call the program that plays for us an **agent**. We'll start by writing a rule ourselves. Then we'll explore two ways to learn a strategy, by watching other players and by playing games.
+
+## My first five minutes
+
+1. Open **[My first agent](https://colab.research.google.com/github/uclaacm/agent-arena-starter/blob/main/notebooks/first-agent.ipynb)**. You can start on your own. You won't need a team or a GPU.
+2. Click the play button beside the first box of Python. Try changing `energy_percent` from 40 to 80. Did your agent change its mind?
+3. Keep going one cell at a time. You'll play a pair of games and download a file called `first-agent.onnx`.
 
 Open a lesson in Colab. Each starts from a fresh runtime.
 
-| Lesson | What you change | Take home | ACM AI slides |
+If this is your first time seeing Python, feel free to keep our [ACM AI Beginner Track introduction](https://github.com/uclaacm/ai-beginner-w22/blob/b074529fd1c1a4238636317b5d490f4a98aedb7a/Workshop%201%3A%20Intro%20to%20ML/intro.ipynb) open as a reference. Each workshop below works on its own.
+
+## What would you like to try?
+
+| Lesson | Question | Take home | ACM AI slides |
 | --- | --- | --- | --- |
-| [01 · My first agent](https://colab.research.google.com/github/uclaacm/agent-arena-starter/blob/main/notebooks/first-agent.ipynb) | Score legal moves and decide when to save energy | `first-agent.onnx` | [Features and weights · 12–17](https://github.com/uclaacm/ai-beginner-w22/blob/b074529fd1c1a4238636317b5d490f4a98aedb7a/Workshop%203%3A%20Linear%20Regression/Workshop%203%20Slides.pdf) |
-| [02 · My first trained agent](https://colab.research.google.com/github/uclaacm/agent-arena-starter/blob/main/notebooks/introduction.ipynb) | Fit a student to synthetic demonstrations and test on unseen games | `student.onnx` | [Softmax and cross-entropy · 19–29](https://github.com/uclaacm/ai-beginner-w22/blob/b074529fd1c1a4238636317b5d490f4a98aedb7a/Workshop%205%3A%20Multiclass%20Classification/Workshop%205%20Slides.pdf) |
-| [03 · My first RL agent](https://colab.research.google.com/github/uclaacm/agent-arena-starter/blob/main/notebooks/reinforcement-learning.ipynb) | Run PPO from scratch and learn from tower damage and wins | `rl.onnx` | [Policy gradients · 20–29](https://docs.google.com/presentation/d/1FBG_FrP3lp5GTpXvPBVNE_998WJ6lIGt17zEkF6idOM/preview) |
-| [04 · My first diffusion agent](https://colab.research.google.com/github/uclaacm/agent-arena-starter/blob/main/notebooks/diffusion.ipynb) | Recover noisy actions and measure how extra sampling steps delay play | `diffusion.onnx` | [Diffusion and denoising · 16–20](https://docs.google.com/presentation/d/1Gc1ZcdDwkU8-8JKfqpYFfBdCEdKl_Nq5XpZoQSdxTz0/preview) |
+| [01 · My first agent](https://colab.research.google.com/github/uclaacm/agent-arena-starter/blob/main/notebooks/first-agent.ipynb) | When should I save energy? | `first-agent.onnx` | [Features and weights · 12–17](https://github.com/uclaacm/ai-beginner-w22/blob/b074529fd1c1a4238636317b5d490f4a98aedb7a/Workshop%203%3A%20Linear%20Regression/Workshop%203%20Slides.pdf) |
+| [02 · My first trained agent](https://colab.research.google.com/github/uclaacm/agent-arena-starter/blob/main/notebooks/introduction.ipynb) | Can I learn by watching someone play? | `student.onnx` | [Softmax and cross-entropy · 19–29](https://github.com/uclaacm/ai-beginner-w22/blob/b074529fd1c1a4238636317b5d490f4a98aedb7a/Workshop%205%3A%20Multiclass%20Classification/Workshop%205%20Slides.pdf) |
+| [03 · My first RL agent](https://colab.research.google.com/github/uclaacm/agent-arena-starter/blob/main/notebooks/reinforcement-learning.ipynb) | Can I learn from wins and losses? | `rl.onnx` | [Policy gradients · 20–29](https://docs.google.com/presentation/d/1FBG_FrP3lp5GTpXvPBVNE_998WJ6lIGt17zEkF6idOM/preview) |
+| [04 · My first diffusion agent](https://colab.research.google.com/github/uclaacm/agent-arena-starter/blob/main/notebooks/diffusion.ipynb) | Can I recover a scrambled move? | `diffusion.onnx` | [Diffusion and denoising · 16–20](https://docs.google.com/presentation/d/1Gc1ZcdDwkU8-8JKfqpYFfBdCEdKl_Nq5XpZoQSdxTz0/preview) |
 
-Choose a CPU runtime and run the cells in order. Each lesson compares your agent with a baseline on the same openings. Download the ONNX file before disconnecting. In **Practice**, choose **Upload my own policy**. Then use **Submit → My agent** to enter the model ladder. After validation, the captain chooses which version plays ranked games.
+## What can the player do?
 
-[Advanced · Full-grid self-play](https://colab.research.google.com/github/uclaacm/agent-arena-starter/blob/main/notebooks/advanced.ipynb) uses PyTorch for imitation, diffusion, reward refinement and PPO. It produces a Python ZIP for local play or Python events. Keep personal recordings and credentials off shared runtimes.
+Your agent gets the same board you play on. Try pointing the first card at column 8 and row 11. That move has number 229. The other 2,559 card and tile combinations each have a number too. Move 0 means wait.
 
-## Choose the submission file
+When your agent is free, the game shows your agent what changed, what it can legally play and what it chose to remember. Your model gives each move a score. The highest legal score wins. If two are tied, the lower move number wins.
 
-The hosted model ladder accepts **one ONNX file**. Each of the first four lessons exports it. With local training, submit `logs/student.onnx`. Check a file with `uv run python -m training.entry check logs/student.onnx`.
+**What would you remember?** A bridge might be empty now even though your opponent just sent three units across it. The [history and self-play workshop](https://colab.research.google.com/github/uclaacm/agent-arena-starter/blob/main/notebooks/advanced.ipynb) builds a player that remembers the strongest recent push on each side. You can replace its update rule with your own.
 
-The SDK exports two ONNX graphs. A linear model scores each of the 17 candidate moves. A diffusion model scores those same moves once per denoising step. The arena handles legality, sampling and the decision clock. Use the supplied exporter to keep the input columns and graph layout compatible. Arbitrary ONNX graphs are unsupported.
+## What if I need more time?
 
-For **Python events**, edit `agent.py` and implement `Player.act(self, state)`. Test it with `uv run evaluate.py --player agent --against adaptive`. Upload that file on the Python judge. For a trained grid checkpoint, see the single-file export below. Keep private files and credentials out of submissions.
+Both players start thinking at the same time. Suppose yours takes 650 ms and mine takes 20 ms. At 0.5 seconds, I play a card and get another look at the board. At 1 second, your order arrives alongside my second move. If your tile is blocked, you keep your energy. Now you see what happened and can decide again.
 
-## Train locally with uv
+Run `uv run evaluate.py` and look at `latency_ms` and `skipped`. Every missed half-second boundary costs a chance to react. The ladder measures your actual model on the judge machine. Try `uv run train.py --method ppo --latency-ms 650` to practice against a faster opponent. This training setting stays on your computer.
 
-Clone this repository. The [SDK source](https://github.com/uclaacm/agent-arena-starter/tree/75b2f6aed68983ad44d8443c4f521239bd7aaa66) is pinned to this release.
+In [model.py](model.py), a single yes-or-no question controls whether to spend extra work defending a lane. The Arena judge can skip the unused branch of a scalar `torch.where`. Try changing the pressure threshold.
+
+## How do I enter?
+
+1. Run the last notebook cell to check your player and download its ONNX file. This file holds your model and its memory update rule.
+2. Sign in to the event site, open **Practice** and try beating your own model. Try attacking the same lane twice.
+3. Open **Submit → My agent**. Choose your file. The server checks it and runs a game against a copy of itself. Your captain activates the version your team wants to use for ranked games.
+
+All submissions use one full-grid ONNX format. If you have a model from an earlier workshop, train a new one in these notebooks. Keep your personal games on your own computer. Your team's Elo and rated game count stay with the team when you change agents. Check the dashboard for how many games you need before your team can qualify.
+
+## Can I teach my agent to play like me?
+
+Play a complete practice game. On the results screen, choose the training data download. Save the `.npz` file next to `train.py` and call it `my-game.npz`. Then try this experiment.
+
+```sh
+uv run train.py --method clone --data my-game.npz --out logs/mine.onnx
+uv run python -m training.entry check logs/mine.onnx
+uv run evaluate.py --player logs/mine.onnx --against adaptive --pairs 2
+```
+
+Play against `mine.onnx` in Practice. Did it copy the way you defend? One short recording may give it very few examples of a particular move. Try a few different matches and list the recordings together after `--data`. Save a separate game to check what it learned. Only the ONNX file goes to the competition.
+
+**What does the check do?** It checks the file and plays a local game against a copy of the agent. This can catch a mistake that only appears after several turns. For a quick file inspection, add `--structure-only`. The competition server still runs its own validation.
+
+## How do I train locally?
+
+Clone this repository. The [SDK source](https://github.com/uclaacm/agent-arena-starter/tree/1fb367f017afab6b8d71c2e28e5ff858491eb501) is pinned to this release.
 
 ```sh
 git clone https://github.com/uclaacm/agent-arena-starter.git
 cd agent-arena-starter
 ```
 
-[Install uv](https://docs.astral.sh/uv/getting-started/installation/) and run these two commands. The first run sets up Python 3.12, JAX and CPU PyTorch. Allow extra time for the first simulation to compile.
+[Install uv](https://docs.astral.sh/uv/getting-started/installation/). Run the first two commands for a quick start. The rest are experiments you can try after your first match.
 
 ```sh
 uv run train.py
-uv run evaluate.py --against adaptive
+uv run evaluate.py --player logs/student.onnx --against adaptive --pairs 1
+uv run train.py --method clone --data my-game.npz --out logs/clone.onnx
+uv run train.py --method ppo --pretrain 3 --games 2 --against self --out logs/rl.onnx
+uv run train.py --method ppo --games 4 --against logs/student.onnx --out logs/rival.onnx
+uv run train.py --method diffusion --steps 2 --out logs/diffusion.onnx
+uv run model.py
+uv run evaluate.py --player logs/tracker.onnx --against logs/rl.onnx
+uv run python -m training.entry check logs/tracker.onnx
+uv run --extra notebook jupyter lab
 ```
 
-This trains a student from synthetic demonstrations and plays Adaptive from both sides. Check wins, draws, losses and rejected actions. Two games verify the setup. Compare more seeds and opponents before drawing conclusions.
+The `random` opponent draws uniformly from all legal actions, including wait. An explicit path to `random.onnx` runs a different model with fixed random weights. Choose the same rival and seeds when you compare two agents.
 
-**Play your bot.** On the event site, open **Practice → Upload my own policy** and select `logs/student.onnx`. When ready, sign in, join or create a team and upload the same file under **Submit agent**. Keep a copy before retraining. Training a compact model again replaces the default output.
+The first run installs Python dependencies and compiles the simulator. Each pair of matches changes sides using the same opening. Imitation and diffusion learn from **72 simulated games** that come with the SDK. Three teachers play three opponents across 36 openings, with both sides recorded. Use `--data` to replace them with your own recordings. To inspect the games and the list of seeds, run `uv run python -m arena.assets synthetic` and open `logs/synthetic.zip`.
 
-## Train your own PyTorch network
+Try the same PPO command twice. With `--pretrain 3`, your agent watches the recordings three times before playing against itself. Leave that flag out to learn from rewards alone. Save each version with a different `--out` name. Then try them against a teammate's ONNX file on a fresh opening with `uv run evaluate.py --player logs/rl.onnx --against teammate.onnx --seed 50000 --pairs 2`. Look at how often each agent plays cards as well as who wins.
 
-[distill.py](distill.py) trains a teacher on synthetic decisions, then teaches a smaller student to copy the probabilities it assigns to legal moves. Replace `Teacher` with your own CPU PyTorch network. Its inputs are candidate features shaped `[batch, 17, len(FEATURES)]` and a Boolean legal mask shaped `[batch, 17]`. Return one score per candidate. Column zero means wait.
+## How do I write my own player?
 
-```sh
-uv run distill.py
-uv run distill.py --steps 3
-uv run evaluate.py --player logs/distilled-1.onnx --against adaptive --pairs 2
-uv run evaluate.py --player logs/distilled-3.onnx --against adaptive --pairs 2
+Edit [model.py](model.py). Your PyTorch model takes six inputs and returns two tensors. No batch dimension is needed for one decision.
+
+| Input | Shape | What it tells you |
+| --- | --- | --- |
+| `board` | 12 × 32 × 20 | Counts, health, terrain and coordinates |
+| `entities` | 30 × 15 | Both sides' towers, units and targets |
+| `hand` | 4 × 12 | Card IDs, cost and combat stats |
+| `global` | 9 | Clock, elapsed ticks, energy and previous move receipt |
+| `legal` | 2,561 | Boolean mask of allowed moves |
+| `memory` | M | Your own previous output, initially zero |
+
+Return `logits` with 2,561 scores and `next_memory` with M values. Set `memory_size` on your model or pass it to the exporter. Choose 1 to 256 values. Everything except the mask is float32. Each player starts every game with fresh memory. The server never shares it with opponents or spectators.
+
+```python
+from arena import export_onnx
+from model import LaneTracker
+
+print(export_onnx(LaneTracker(), "logs/tracker.onnx"))
 ```
 
-The first student is linear and responds in one decision interval. The second is a neural denoiser and takes three. The two commands use the same teacher seed. Compare their games against the same opponent before submitting either file. Each command replaces its previous export for that step count.
+The trained players learn an extra score for each card and tile together. Try comparing two cards on the same pair of tiles. A good place for a ranged unit may be a poor place for a frontline unit. You can change how these scores are learned in `SpatialPolicy` in the SDK.
 
-Distillation is approximate. The script keeps whole games out of training and reports agreement on their decisions. For diffusion it checks the first prediction from noise. Only a full game exercises repeated sampling and the cost of delayed actions. Your original network stays local. To train a compatible denoiser directly in PyTorch, use `Denoiser` and export its weights with `model.policy(steps)`. Keep its layers and input order unchanged.
-
-## Write a bot by hand
-
-Edit [agent.py](agent.py). Try changing how much energy the player saves. A player waits or deploys one card per decision. Test your edits with the following command.
-
-```sh
-uv run evaluate.py --player agent --against bridge --pairs 2
-```
-
-## Export a trained full-grid player
-
-A Python event runs your own `Player.act` in the judge. Train a full-grid policy, export a separate file with its weights inside and check it before uploading.
-
-```sh
-uv run train.py --method grid-clone --epochs 3
-uv run evaluate.py --player logs/grid-clone --against adaptive
-uv run python -m training.entry pack logs/grid-clone --out logs/entry/agent.py
-uv run python -m training.entry check logs/entry/agent.py
-```
-
-Upload **logs/entry/agent.py** at a Python event. This command keeps your original player and refuses to overwrite an earlier export. Use a new output folder for each version. A custom player that reads other files needs its original ZIP. The hosted model ladder accepts the ONNX exports above.
-
-## Try another method
-
-| Goal | Command |
-| --- | --- |
-| Improve a compact policy with PPO against House | `uv run train.py --method ppo` |
-| Learn a discrete diffusion policy | `uv run train.py --method diffusion --out logs/slow.onnx` |
-| Refine it with rewards | `uv run train.py --method refine --start logs/slow.onnx` |
-| Train full-grid PPO against a frozen copy of itself | `uv run train.py --method grid-ppo` |
-| Rotate through opponents in both seats | `uv run train.py --method grid-ppo --start evolution --pool self adaptive bridge student --games 8 --out logs/mixed` |
-| Reflect demonstrations to cover both lanes | `uv run train.py --method grid-clone --mirror --out logs/mirror` |
-| Evaluate your grid checkpoint | `uv run evaluate.py --player logs/grid-ppo --against adaptive` |
-| Learn from a personal grid practice recording | `uv run train.py --method grid-clone --data match.npz` |
-| Try evolutionary search | `uv run train.py --method evolution` |
-| List bundled datasets and pretrained players | `uv run python -m arena.assets` |
-| Export the pretrained PPO player | `uv run python -m arena.assets ppo` |
-
-Use `--mirror` with grid cloning or grid diffusion to reflect positions, targets and legal cells together. Split off whole matches for evaluation before mirroring. A copy gives you another training example from the same game. Use `--pool` with grid PPO and set `--games` to a multiple of twice the pool size. Each opponent gets a game in each seat per rotation. The opponent named `self` plays a frozen copy of the preceding policy.
-
-Use `uv run train.py --method ppo --help` for method-specific options. Choose a fresh folder with `--out` for each grid run. Grid checkpoints and hand-written agents are for local practice and Python events. The model ladder accepts only compact policies. Local evaluation uses the simulator clock. A timed judge also measures how long your agent takes to reply.
-
-## Train against another player
-
-Start from the bundled expert imitator and choose a training rival. Use `self` to train against your previous policy, `selfplay` to face the pretrained PPO player, or a checkpoint folder to face a teammate. Then compare the new player with the original on the same opening, in both seats, with 100 ms and 501 ms delays. The timed comparison plays eight games.
-
-```sh
-uv run train.py --method grid-ppo --start student --against self --games 2 --out logs/team
-uv run python -m training.benchmark --candidates student logs/team --rivals adaptive --pairs 1 --resume --out logs/timed.json
-```
-
-A 501 ms reply misses the next 500 ms prompt. Compare missed prompts with wins, draws and losses. For all ten grid baselines, use `uv run python -m training.benchmark --all --out logs/all.json --plan` to prepare the 240-game comparison. Replace `--plan` with `--resume` to run it or continue after a pause.
-
-## Local JupyterLab
-
-On a laptop or cloud VM, start JupyterLab from the starter folder.
-
-```sh
-uv run --extra notebook jupyter lab notebooks/first-agent.ipynb
-```
-
-For a remote VM add `--no-browser --ip=127.0.0.1 --port=8888`, then forward that port from your laptop with `ssh -N -L 8888:127.0.0.1:8888 user@host`. Keep the Jupyter token private. Download trained models before disconnecting. Keep personal recordings and credentials off shared runtimes.
-
-**Read more** · [PyTorch basics](https://docs.pytorch.org/tutorials/beginner/basics/intro.html) · [Behavior cloning](https://imitation.readthedocs.io/en/latest/algorithms/bc.html) · [PPO](https://spinningup.openai.com/en/latest/algorithms/ppo.html) · [Diffusion policy](https://diffusion-policy.cs.columbia.edu/) · [Evolution](https://arxiv.org/abs/1712.06567)
+The exporter checks the file and compares the saved player with PyTorch before replacing a previous export. The judge accepts static ONNX opset 17 graphs up to 64 KiB using a bounded set of tensor operations. Read the SDK README for the limits. If your model needs an unsupported operation, the exporter tells you which operation to change.

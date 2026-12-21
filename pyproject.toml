@@ -1,8 +1,8 @@
 [project]
 name = "agent-arena-starter"
-version = "1.0.0"
+version = "2.0.0"
 requires-python = ">=3.12,<3.13"
-dependencies = ["agent-arena==1.0.0", "torch==2.15.0"]
+dependencies = ["agent-arena==2.0.0", "torch==2.15.0", "matplotlib"]
 
 [project.optional-dependencies]
 notebook = ["jupyterlab", "ipykernel"]
@@ -11,7 +11,7 @@ notebook = ["jupyterlab", "ipykernel"]
 package = false
 
 [tool.uv.sources]
-agent-arena = { git = "https://github.com/uclaacm/agent-arena-starter.git", rev = "75b2f6aed68983ad44d8443c4f521239bd7aaa66" }
+agent-arena = { git = "https://github.com/uclaacm/agent-arena-starter.git", rev = "1fb367f017afab6b8d71c2e28e5ff858491eb501" }
 torch = [{ index = "pytorch-cpu", marker = "sys_platform != 'darwin'" }]
 
 [[tool.uv.index]]
