@@ -8,7 +8,7 @@ import jax.numpy as jnp
 import numpy as np
 
 from orchestrator.settings import SETTINGS
-from .model import COMBAT_MODES, MAX_FLIGHT, ROSTER, SPIRE, SUBSTEPS, UNITS
+from .model import MAX_FLIGHT, ROSTER, SPIRE, SUBSTEPS, UNITS
 from .systems import flight_steps, radius_units, squared, units
 
 
@@ -57,7 +57,7 @@ def repeat(mode, seed, a, b):
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--seed", type=int, default=33)
-    cli.add_argument("--combat", choices=COMBAT_MODES, nargs="+", default=COMBAT_MODES)
+    cli.add_argument("--combat", choices=("grid",), nargs="+", default=("grid",))
     cli.add_argument("--policies", nargs=2, default=["house", "rush"])
     args = cli.parse_args()
     if not 0 <= args.seed < 2**32:

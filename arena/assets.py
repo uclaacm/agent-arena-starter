@@ -6,7 +6,7 @@ from . import DATA, ROOT
 
 
 def datasets():
-    files = [DATA / "demo.npz", *sorted((DATA / "grid").glob("*.npz")),
+    files = [DATA / "grid" / "synthetic.zip", *sorted((DATA / "grid").glob("*.npz")),
              *sorted((ROOT / "reference").glob("expert-*.npz"))]
     return {f.stem: f for f in files}
 

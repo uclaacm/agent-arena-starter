@@ -12,15 +12,18 @@ import jax
 import jax.numpy as jnp
 import numpy as np
 
-from engine import ARENA, HEART, NAMES, ROSTER, SPIRE, grid, load_params, reset, step
+from engine import ARENA, HEART, NAMES, ROSTER, SLOTS, SPIRE, grid, load_params, reset
 from engine.grid import FORMAT, RULES
 from engine.model import ENERGY_SCALE, FINE_UNITS
 from examples.python.adaptive.agent import Player as Adaptive
 from examples.python.bridge.agent import Player as Bridge
 from examples.python.random.agent import Player as RandomPlayer
 from orchestrator.timed_match import observation, research_seed
+from orchestrator.latency import schedule
 
 from .rollout import reward
+from .decision import boundary, POLL
+from .grid_observation import Tracking, tracking
 
 PLAYERS = {"adaptive": Adaptive, "bridge": Bridge, "random": RandomPlayer}
 REFERENCES = ("student", "selfplay")
@@ -72,6 +75,7 @@ class Sample(NamedTuple):
     reward: jax.Array
     elapsed_ticks: jax.Array
     done: jax.Array
+    tracking: Tracking
 
 
 def view(state, seat, params):
@@ -90,7 +94,8 @@ def view(state, seat, params):
 def record(state, after, seat, params, action):
     """Join the decision-time observation to its subsequent receipt and reward."""
     return Sample(view(state, seat, params), jnp.int32(action), after.accepted[seat],
-                  reward(state, after, seat, params), after.tick - state.tick, after.done)
+                  reward(state, after, seat, params), after.tick - state.tick, after.done,
+                  tracking(state, seat))
 
 
 def dataset(samples, *, seed, seat, winner, source="human"):
@@ -102,6 +107,7 @@ def dataset(samples, *, seed, seat, winner, source="human"):
     rows = jax.tree.map(lambda *values: np.stack(values), *samples)
     fields = rows._asdict()
     fields.update(fields.pop("view")._asdict())
+    fields.update(fields.pop("tracking")._asdict())
     out = BytesIO()
     np.savez_compressed(
         out, **fields, format=FORMAT, rules=RULES, source=source, seed=np.uint32(seed), seat=seat,
@@ -109,6 +115,27 @@ def dataset(samples, *, seed, seat, winner, source="human"):
         units_per_tile=FINE_UNITS, units_per_energy=ENERGY_SCALE,
     )
     return out.getvalue()
+
+
+def _read_tracking(data, length):
+    """The original two synthetic starter games predate combat metadata."""
+    keys = set(Tracking._fields)
+    shape = (length, 2, SLOTS)
+    if keys.isdisjoint(data.files) and data.get("source") == "synthetic":
+        return Tracking(*(np.full(shape, -1 if name == "target_row" else 0, np.int32)
+                          for name in Tracking._fields))
+    if not keys.issubset(data.files):
+        raise ValueError("Incomplete recording. Include all four combat tracking arrays")
+    combat = Tracking(*(data[field] for field in Tracking._fields))
+    if any(col.shape != shape or col.dtype != np.int32 for col in combat):
+        raise ValueError("Expected an integer tracking row for every seat and slot")
+    target = combat.target_row
+    enemy = np.array([1, 0])[None, :, None]
+    if (np.any((target != -1) & (target // SLOTS != enemy))
+            or np.any(combat.spawn_id < 0) or np.any(combat.cooldown_substeps < 0)
+            or np.any(combat.deploy_ticks < 0)):
+        raise ValueError("Invalid target row, spawn ID or timer in recording")
+    return combat
 
 
 def demonstrations(paths):
@@ -119,14 +146,17 @@ def demonstrations(paths):
             if data.get("format") != FORMAT or data.get("rules") != RULES:
                 raise ValueError(f"{path}: incompatible grid recordings. Regenerate with "
                                  "'python -m training.grid demo --out logs/demo.npz'.")
-            rows = Sample(View(*(data[field] for field in View._fields)),
-                          *(data[field] for field in Sample._fields[1:]))
-            actions = rows.action
-            if (actions.ndim != 1 or not actions.size or actions.dtype.kind not in "iu"
+            actions = data["action"]
+            if actions.ndim != 1 or not actions.size:
+                raise ValueError(f"{path}: invalid grid observations or action labels")
+            rows = Sample(View(*(data[field] for field in View._fields)), actions,
+                          data["accepted"], data["reward"], data["elapsed_ticks"], data["done"],
+                          _read_tracking(data, len(actions)))
+            if (actions.dtype.kind not in "iu"
                     or np.any((actions < 0) | (actions >= grid.ACTIONS))
                     or any(column.shape != (len(actions), *shape)
                            for column, shape in zip(rows.view, SHAPES.values(), strict=True))
-                    or any(field.shape != actions.shape for field in rows[2:])
+                    or any(field.shape != actions.shape for field in rows[2:-1])
                     or rows.view.action_mask.dtype != bool
                     or not rows.view.action_mask[:, 0].all()
                     or not rows.view.action_mask[np.arange(len(actions)), actions].all()
@@ -147,9 +177,12 @@ _view = jax.jit(view)
 
 
 @jax.jit
-def _turn(state, ids, seat, params):
-    after = step(state, grid.order(ids, seat), params)
-    return after, record(state, after, seat, params, ids[seat])
+def _turn(state, ids, seat, params, thinking):
+    busy = jnp.zeros(2, jnp.int32).at[seat].set(thinking)
+    return boundary(state, grid.order(ids, seat), busy, params)
+
+
+_record = jax.jit(record)
 
 
 def reference(player, state, seat, params):
@@ -194,18 +227,29 @@ class GridDuel(gym.Env):
         self.last = None
         return self._observe(self.seat), {}
 
-    def step(self, action):
+    def step(self, action, *, inference_ns=0):
+        """Train through a chosen reaction delay. The rival still sees each bucket."""
         if self.state is None or self.state.done:
             raise RuntimeError("Call reset() before the next game")
         if not self.action_space.contains(action):
             raise ValueError("Expected a full-grid action ID")
         other = 1 - self.seat
-        reply = (self.opponent(self._observe(other)) if callable(self.opponent)
-                 else reference(self.opponent, self.state, other, self.params))
-        if not self.action_space.contains(reply):
-            raise ValueError("Expected one full-grid action ID per seat")
-        actions = [action, reply] if self.seat == 0 else [reply, action]
-        self.state, self.last = _turn(self.state, np.asarray(actions, np.int32), self.seat, self.params)
+        before = self.state
+        due = schedule(int(before.tick), inference_ns).next_prompt
+        while not self.state.done:
+            reply = (self.opponent(self._observe(other)) if callable(self.opponent)
+                     else reference(self.opponent, self.state, other, self.params))
+            if not self.action_space.contains(reply):
+                raise ValueError("Expected one full-grid action ID per seat")
+            thinking = int(self.state.tick) + POLL < due
+            actions = [0, 0]
+            actions[self.seat] = 0 if thinking else action
+            actions[other] = reply
+            self.state = _turn(self.state, np.asarray(actions, np.int32), self.seat,
+                               self.params, np.int32(thinking))
+            if not thinking:
+                break
+        self.last = _record(before, self.state, self.seat, self.params, np.int32(action))
         info = dict(accepted=bool(self.last.accepted), winner=int(self.state.winner),
                     elapsed_ticks=int(self.last.elapsed_ticks))
         return self._observe(self.seat), float(self.last.reward), bool(self.state.done), False, info
@@ -243,7 +287,16 @@ def mirror_lanes(rows: Sample) -> Sample:
     actions = rows.action.astype(np.int64)
     deploy = actions > 0
     actions[deploy] += grid.WIDTH - 1 - 2 * ((actions[deploy] - 1) % grid.WIDTH)
-    return rows._replace(view=mirrored, action=actions.astype(rows.action.dtype))
+    # Spire identities and references use the local slot order. Troop slots stay fixed.
+    order = np.arange(SLOTS)
+    order[1:3] = (2, 1)
+    combat = Tracking(*(field[..., order] for field in rows.tracking))
+    target = combat.target_row
+    spawn = combat.spawn_id.copy()
+    spawn[..., 1] -= spawn[..., 1] != 0
+    spawn[..., 2] += spawn[..., 2] != 0
+    combat = combat._replace(spawn_id=spawn, target_row=target + (target % SLOTS == 1) - (target % SLOTS == 2))
+    return rows._replace(view=mirrored, action=actions.astype(rows.action.dtype), tracking=combat)
 
 
 def clone(paths, epochs, out, *, steps=None, seed=33, mirror=False):

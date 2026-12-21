@@ -9,11 +9,10 @@ from urllib.parse import urlsplit
 from zipfile import ZipFile, ZIP_DEFLATED
 
 from engine.grid import RULES
-from .grid import REFERENCES
-from .policy import EXAMPLES, validate_policy
+from .policy import EXAMPLES
+from .onnx_policy import LIMIT
 
 # Public request size, kept in sync with the server by tests/test_entry.py.
-LIMIT = 64 * 1024
 FILES = ("agent.py", "arena.json", "policy.json")
 TEMPLATE = Path(__file__).with_name("grid_player.py")
 
@@ -34,26 +33,20 @@ def read(path):
     return text
 
 
-def compact(path):
-    """Only a validated compact policy can reach the submission endpoint."""
-    if path.suffix.lower() == ".onnx":
-        from .onnx_policy import decode
-        if path.is_symlink() or not path.is_file():
-            raise ValueError("Select a regular ONNX file")
-        with path.open("rb") as stream:
-            raw = stream.read(LIMIT + 1)
-        if len(raw) > LIMIT:
-            raise ValueError("Model exceeds 64 KiB")
-        decode(raw)
-        return raw
-    if path.suffix != ".json":
-        raise ValueError("Select an Arena ONNX model for the ladder")
-    obj = validate_policy(json.loads(read(path)))
-    return json.dumps(obj, allow_nan=False, separators=(",", ":")).encode()
+def load_onnx(path):
+    from .onnx_policy import decode
+    if path.suffix.lower() != ".onnx" or path.is_symlink() or not path.is_file():
+        raise ValueError("Select a regular .onnx file")
+    with path.open("rb") as stream:
+        raw = stream.read(LIMIT + 1)
+    if len(raw) > LIMIT:
+        raise ValueError("Model exceeds 64 KiB")
+    return raw, decode(raw)
 
 
 def bundle(folder):
     """Check the grid starter layout without importing any submitted code."""
+    from .grid import REFERENCES
     if folder.is_symlink() or not folder.is_dir():
         raise ValueError("Choose a Python player directory")
     paths = {name: folder / name for name in FILES}
@@ -136,10 +129,10 @@ def destination(server):
 
 
 def submit(path, server, key_file=None, *, send=False):
-    body = compact(path)
+    body, _ = load_onnx(path)
     conn = destination(server)
     if not send:
-        return f"Dry run. Valid compact policy ({len(body)} bytes). No request sent."
+        return f"Dry run. Structure checked ({len(body)} bytes). No request sent."
     if not key_file:
         raise ValueError("--send requires --key-file with a private team key")
     token = read(key_file).strip()
@@ -148,7 +141,7 @@ def submit(path, server, key_file=None, *, send=False):
     try:
         # Direct connection. Never follow redirects, repeat a POST or display remote text.
         conn.request("POST", "/api/submit", body=body, headers={
-            "Content-Type": "application/onnx" if path.suffix.lower() == ".onnx" else "application/json",
+            "Content-Type": "application/onnx",
             "Authorization": "Bearer " + token,
         })
         response = conn.getresponse()
@@ -177,12 +170,14 @@ def main(argv=None):
     cli = argparse.ArgumentParser(description=__doc__)
     commands = cli.add_subparsers(required=True, dest="command")
     commands.add_parser("list", help="List starter entries by event type")
-    check = commands.add_parser("check", help="Check an Arena ONNX model or grid player directory")
+    check = commands.add_parser("check", help="Run local ONNX self-play or inspect a grid player directory")
     check.add_argument("path", type=Path)
+    check.add_argument("--structure-only", action="store_true",
+                       help="Check ONNX structure without running a game")
     pack = commands.add_parser("pack", help="Bundle a grid player for sharing")
     pack.add_argument("folder", type=Path)
     pack.add_argument("--out", type=Path, required=True)
-    upload = commands.add_parser("submit", help="Check a compact policy locally, optionally queue it")
+    upload = commands.add_parser("submit", help="Check a grid model locally, optionally queue it")
     upload.add_argument("path", type=Path)
     upload.add_argument("--server", required=True, help="Event origin, e.g. http://127.0.0.1:8000")
     upload.add_argument("--key-file", type=Path, help="Private key file for a team-key event")
@@ -190,25 +185,32 @@ def main(argv=None):
     args = cli.parse_args(argv)
     try:
         if args.command == "list":
-            for group in ("*.json", "trained/*.json", "python/*/agent.py", "grid/*/policy.json"):
+            from .grid import REFERENCES
+            for group in ("*.onnx", "python/*/agent.py", "grid/*/policy.json"):
                 for path in sorted(EXAMPLES.glob(group)):
                     if path.parent.name == "torch_player":
                         continue  # Template requires separately trained weights.
                     if group.startswith(("python", "grid")):
                         print("Python ", path.parent.relative_to(EXAMPLES.parent))
                     else:
-                        print("JSON   ", path.relative_to(EXAMPLES.parent))
+                        print("ONNX   ", path.relative_to(EXAMPLES.parent))
             for name in REFERENCES:
                 print("Python ", Path("reference") / name)
         elif args.command == "check":
             if args.path.is_dir():
                 print("Grid files checked without execution:", ", ".join(bundle(args.path)))
+            elif args.path.suffix.lower() == ".onnx":
+                from arena import check_onnx, preflight_onnx
+                if not args.structure_only:
+                    print("Playing a local validation game…", flush=True)
+                inspect = check_onnx if args.structure_only else preflight_onnx
+                print(inspect(args.path))
             elif args.path.name == "agent.py":
                 if len(bundle(args.path.parent)) != 1:
                     raise ValueError("Select a directory to check a player with separate data files")
                 print("Single Python file checked without execution.")
             else:
-                print(f"Valid compact policy ({len(compact(args.path))} bytes)")
+                raise ValueError("Choose a full-grid .onnx model")
         elif args.command == "pack":
             names = package(args.folder, args.out)
             if args.out.name == "agent.py":
