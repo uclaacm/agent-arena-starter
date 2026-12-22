@@ -46,7 +46,7 @@ player = train("ppo", initial=student, against="self", games=2)
 export_onnx(player, "selfplay.onnx")
 ```
 
-PPO makes a copy so you can compare the student before and after training. Omit `initial` to start with the default weights. PPO can train against `self`, a reference or another ONNX path. Compare sides with `arena.duel.evaluate("player.onnx", against="rush", pairs=2)`. The [full-grid demonstration reader](training/grid_observation.py) aligns previous receipts and clears state across matches. New practice and synthetic recordings preserve each visible unit’s spawn ID, target row, cooldown and deployment delay. These describe the board when the player decided. Opponent hands, energy and memory stay private. The two original synthetic recordings have zero IDs and timers and a target row of −1 for living units.
+PPO makes a copy so you can compare the student before and after training. Omit `initial` to start with the default weights. PPO can train against `self`, a reference or another ONNX path. Compare sides with `arena.duel.evaluate("player.onnx", against="rush", pairs=2)`. The [full-grid demonstration reader](training/grid_observation.py) aligns previous receipts and clears state across matches. Practice and synthetic recordings preserve each visible unit’s spawn ID, target row, cooldown and deployment delay. These describe the board when the player decided. Opponent hands, energy and memory stay private. Regenerate recordings after a rules change. The loader rejects incompatible games and incomplete tracking data.
 
 ### How the models learn
 

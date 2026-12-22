@@ -22,7 +22,7 @@ from orchestrator.timed_match import observation, research_seed
 from orchestrator.latency import schedule
 
 from .rollout import reward
-from .decision import boundary, POLL
+from .decision import POLL, boundary, deployment_result
 from .grid_observation import Tracking, tracking
 
 PLAYERS = {"adaptive": Adaptive, "bridge": Bridge, "random": RandomPlayer}
@@ -118,12 +118,9 @@ def dataset(samples, *, seed, seat, winner, source="human"):
 
 
 def _read_tracking(data, length):
-    """The original two synthetic starter games predate combat metadata."""
+    """Require a complete combat record for every decision."""
     keys = set(Tracking._fields)
     shape = (length, 2, SLOTS)
-    if keys.isdisjoint(data.files) and data.get("source") == "synthetic":
-        return Tracking(*(np.full(shape, -1 if name == "target_row" else 0, np.int32)
-                          for name in Tracking._fields))
     if not keys.issubset(data.files):
         raise ValueError("Incomplete recording. Include all four combat tracking arrays")
     combat = Tracking(*(data[field] for field in Tracking._fields))
@@ -392,7 +389,7 @@ def evaluate(folder, opponent, seed, pairs):
     """Replay the JSON weights using the bundled SDK code, without importing entrants."""
     if pairs < 1 or not 0 <= seed <= 2**32 - pairs:
         raise ValueError("Choose at least one pair and valid unsigned seeds")
-    results = dict(wins=0, draws=0, losses=0, deployments=0, rejected=0, prompts=0)
+    results = dict(wins=0, draws=0, losses=0, deployments=0, rejected=0, expired=0, prompts=0)
     for seat in (0, 1):
         duel = GridDuel(opponent, seat)
         for current in range(seed, seed + pairs):
@@ -400,10 +397,10 @@ def evaluate(folder, opponent, seed, pairs):
             player = load_player(folder, research_seed(current, seat))
             while not duel.state.done:
                 action = reference(player, duel.state, seat, duel.params)
-                _, _, _, _, info = duel.step(action)
+                duel.step(action)
                 results["prompts"] += 1
                 if action:
-                    results["deployments" if info["accepted"] else "rejected"] += 1
+                    results[deployment_result(duel.state, seat)] += 1
             winner = int(duel.state.winner)
             results["draws" if winner < 0 else "wins" if winner == seat else "losses"] += 1
     return results

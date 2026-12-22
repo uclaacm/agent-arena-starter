@@ -43,6 +43,13 @@ def boundary(board, moves, busy, params):
 step = jax.jit(boundary)
 
 
+def deployment_result(board, seat):
+    """A match-ending tick precedes delivery, so that order never reaches the legality check."""
+    if board.done:
+        return "expired"
+    return "deployments" if board.accepted[seat] else "rejected"
+
+
 def annotate(frame, board):
     """Store actual missed buckets in the replay. Never expose an outstanding action."""
     intervals = int(board.tick) // POLL

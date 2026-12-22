@@ -204,10 +204,8 @@ def contacts(s, p, x, y, span):
     def resolve(proposed, old, corrections):
         return jnp.clip(proposed - old + corrections.sum(axis=2), -limit, limit)
     sx, sy = resolve(x, s.x, px), resolve(y, s.y, py)
-    length = fixed.isqrt(sx * sx + sy * sy, 12)
-    scale = jnp.maximum(1, jnp.maximum(limit, length))
-    x = s.x + fixed.round_div(sx * limit, scale)
-    y = s.y + fixed.round_div(sy * limit, scale)
+    dx, dy = fixed.contact_step(sx, sy, limit)
+    x, y = s.x + dx, s.y + dy
 
     # Constrain the actual candidate steps before checking pairs. A rail or
     # river bank can consume the displacement another unit was counting on.

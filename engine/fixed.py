@@ -21,6 +21,18 @@ def isqrt(squared, bits):
     return jax.lax.fori_loop(0, bits, digit, jnp.zeros_like(squared)).astype(jnp.int32)
 
 
+def contact_step(sx, sy, limit):
+    """Project component-clipped impulses to the speed disc with one unit of tolerance."""
+    length = isqrt(sx * sx + sy * sy, 12)
+    scale = jnp.maximum(1, jnp.maximum(limit, length))
+    dx = round_div(sx * limit, scale)
+    dy = round_div(sy * limit, scale)
+    # The floor root and both component roundings can err outward together.
+    # Trim only those steps, preserving reflections and diagonal symmetry.
+    over = dx * dx + dy * dy > (limit + 1)**2
+    return dx - over * jnp.sign(dx), dy - over * jnp.sign(dy)
+
+
 def split_square(dx, dy):
     # n² = 4a(a+b) + b for n = 2a+b. The two remainders sum to at most 2.
     a, b = dx >> 1, dy >> 1

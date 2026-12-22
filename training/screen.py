@@ -30,7 +30,7 @@ def screen(players=BASELINES, *, seed=8100, pairs=1):
         results[str(player)] = dict(total=dict(counts), opponents=breakdown)
         totals.update(counts)
         print(f"{player}  {counts['wins']}W {counts['draws']}D {counts['losses']}L  "
-              f"{counts['deployments']} plays, {counts['rejected']} rejected",
+              f"{counts['deployments']} plays, {counts['rejected']} rejected, {counts['expired']} expired",
               file=sys.stderr, flush=True)
     return dict(format=grid.FORMAT, rules=grid.RULES, seed=seed, pairs=pairs, seats=[0, 1],
                 opponents=list(OPPONENTS), games=2 * pairs * len(OPPONENTS) * len(players),

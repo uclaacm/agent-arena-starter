@@ -72,12 +72,7 @@ def evaluate(candidate, against="adaptive", *, seed=7000, pairs=1):
                 actions, busy = decision.collect(seats, state)
                 state = decision.step(state, actions, busy, params)
                 if actions[seat, 0] >= 0:
-                    if state.done:
-                        result["expired"] += 1
-                    else:
-                        result[
-                            "deployments" if state.accepted[seat] else "rejected"
-                        ] += 1
+                    result[decision.deployment_result(state, seat)] += 1
             me = seats[seat]
             result["expired"] += int(me.pending is not None and me.pending[0][0] >= 0)
             result["skipped"] += me.skipped

@@ -264,10 +264,7 @@ def from_view(view, elapsed_ticks=0, accepted=False):
 def from_recording(source):
     """Load a grid NPZ path or demonstrations() result with one leading time axis.
 
-    New games preserve the live combat fields. The original compact synthetic
-    examples have no tracking data. Their spawn_id, cooldown and deploy_ticks
-    are zero, target_row is -1 for living entities, and troops are treated as
-    active. Episode starts always have zero prior feedback.
+    Preserve live combat tracking and clear prior feedback at episode starts.
     """
     from .grid import Sample, demonstrations
 

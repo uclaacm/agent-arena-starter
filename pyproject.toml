@@ -2,7 +2,7 @@
 name = "agent-arena"
 version = "2.0.0"
 requires-python = ">=3.12"
-dependencies = ["jax==0.12.1", "numpy", "optax==0.2.9", "gymnasium", "pettingzoo", "onnx==1.24.0"]
+dependencies = ["jax==0.12.1", "numpy", "gymnasium", "onnx==1.24.0"]
 
 [project.optional-dependencies]
 grid = ["torch==2.15.0"]
