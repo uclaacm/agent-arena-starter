@@ -63,7 +63,7 @@ Play against `mine.onnx` in Practice. Did it copy the way you defend? One short 
 
 ## How do I train locally?
 
-Clone this repository. The [SDK source](https://github.com/uclaacm/agent-arena-starter/tree/1fb367f017afab6b8d71c2e28e5ff858491eb501) is pinned to this release.
+Clone this repository. The [SDK source](https://github.com/uclaacm/agent-arena-starter/tree/c6f1559bcd1b31468c5cf363e9046e7f8417bec2) is pinned to this release.
 
 ```sh
 git clone https://github.com/uclaacm/agent-arena-starter.git

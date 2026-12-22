@@ -11,7 +11,7 @@ notebook = ["jupyterlab", "ipykernel"]
 package = false
 
 [tool.uv.sources]
-agent-arena = { git = "https://github.com/uclaacm/agent-arena-starter.git", rev = "1fb367f017afab6b8d71c2e28e5ff858491eb501" }
+agent-arena = { git = "https://github.com/uclaacm/agent-arena-starter.git", rev = "c6f1559bcd1b31468c5cf363e9046e7f8417bec2" }
 torch = [{ index = "pytorch-cpu", marker = "sys_platform != 'darwin'" }]
 
 [[tool.uv.index]]
